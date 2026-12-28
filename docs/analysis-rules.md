@@ -1,6 +1,10 @@
 # Catálogo de reglas de análisis
 
-Conjunto de reglas: **`cellcase-rules/3`**. Cada hallazgo del informe indica la regla y su versión.
+Conjunto de reglas: **`cellcase-rules/4`**. Cada hallazgo del informe indica la regla y su versión.
+
+Cambios de `cellcase-rules/4` (CellCase 1.0.0, D-066 y D-067, para ICdetector 3.1.8 y 3.2.0): `COL-RULES/2` (conoce los
+siete motivos nuevos de las reglas no evaluadas) y `QUAL-CUT/2` (avisa también de los cortes de dataset de 3.1.8 y
+3.2.0). Las reglas de episodios (`episodes/7`) no cambian.
 
 Cambios de `cellcase-rules/3` (revisión de código del 22/10/2026, D-061): `DESC-SAMPLING/2` (sin zona confirmada se
 muestrea si ninguna fila depende de la zona; mediana por rango más cercano), `COH-TA/2` (sin `TAMeters` no se compara)

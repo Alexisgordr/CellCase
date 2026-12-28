@@ -5,16 +5,16 @@
   <p>
     <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-blue.svg"></a>
     <a href="#requirements"><img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg?logo=android&logoColor=white"></a>
-    <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-orange.svg">
+    <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-orange.svg">
     <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF.svg?logo=kotlin&logoColor=white">
-    <a href="#tests"><img alt="329 tests" src="https://img.shields.io/badge/tests-329%20passing-brightgreen.svg"></a>
+    <a href="#tests"><img alt="361 tests" src="https://img.shields.io/badge/tests-361%20passing-brightgreen.svg"></a>
     <a href="https://github.com/Alexisgordr/CellCase/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Alexisgordr/CellCase/actions/workflows/ci.yml/badge.svg"></a>
   </p>
   <p><em>No accounts · No network · No analytics · Open source</em></p>
   <p>
     <a href="MANUAL.md"><strong>User manual</strong></a> ·
     <a href="#documentation">Design documents</a> ·
-    <a href="https://github.com/Alexisgordr/ICdetector">ICdetector</a> (supported up to 3.1.2)
+    <a href="https://github.com/Alexisgordr/ICdetector">ICdetector</a> (supported up to 3.2.0)
   </p>
 </div>
 
@@ -22,7 +22,7 @@
 
 ## What it is
 
-[ICdetector](https://github.com/Alexisgordr/ICdetector) watches a phone's connection to cell towers and records anything that looks unusual. CellCase 0.2.0 reads its exports from 2.10.5 up to 3.1.2, the current version. CellCase is its companion: an independent Android app that **imports those exports, validates them, keeps their provenance and writes a technical report in PDF** that answers one question honestly:
+[ICdetector](https://github.com/Alexisgordr/ICdetector) watches a phone's connection to cell towers and records anything that looks unusual. CellCase 1.0.0 reads its exports from 2.10.5 up to 3.2.0, the current version. CellCase is its companion: an independent Android app that **imports those exports, validates them, keeps their provenance and writes a technical report in PDF** that answers one question honestly:
 
 > *What do these data allow us to conclude about possible fake base stations (IMSI catchers), and what should be checked next?*
 
@@ -32,8 +32,9 @@ It is designed for the person who captured the data, for whoever helps them read
 
 - **Two reports from one analysis.** A *plain-language* report (2–3 pages, for people without technical knowledge) and a *full technical* report (incidents, measurements, methodology, sources, hashes and rules). Both reach the same conclusion; only the presentation changes.
 - **Honest by design.** CellCase never claims to have found an IMSI catcher. It separates *what ICdetector recorded* from *what CellCase verified in the measurements*, and *not assessable* from *not contradicted*. Specialist attribution criteria are explicitly marked as not evaluated.
-- **Every ICdetector export, including the 3.0 and 3.1.x backups.** History, Radio, Topology, Stable-Site, Geometry and forensic cases (CSV and ZIP, from 2.10.x, 3.0 and 3.1.x up to 3.1.2), or a single `.icdbackup` file that contains all of them, read with a built-in SQLite reader.
-- **Ready for ICdetector 3.1.x.** 3.1.1 and 3.1.2 only change the app (fixes, the topology filter counts) and keep the 3.1.0 formats. The new cell-churn columns (H17) are shown as shadow context in the technical report, without thresholds and without affecting any assessment; the retired external verification and the 3.1.0 dataset cut are explained instead of being misread.
+- **Every ICdetector export, including the 3.0, 3.1.x and 3.2.0 backups.** History, Radio, Topology, Stable-Site, Geometry and forensic cases (CSV and ZIP, from 2.10.x, 3.0, 3.1.x and 3.2.0), or a single `.icdbackup` file that contains all of them, read with a built-in SQLite reader.
+- **Ready for ICdetector 3.2.0.** Backups with database schema 27 are read, and the report shows how many history rows ICdetector marked as an unsettled radio reading. The new reasons for a rule not being evaluated are explained, the forensic case is read with its English texts, and a history that mixes rows from before and after 3.2.0 gets a notice: from 3.2.0 the score subtracts one penalty per group of rules, so scores on the two sides are not comparable.
+- **ICdetector 3.1.x.** 3.1.1 and 3.1.2 only change the app (fixes, the topology filter counts) and keep the 3.1.0 formats. The new cell-churn columns (H17) are shown as shadow context in the technical report, without thresholds and without affecting any assessment; the retired external verification and the 3.1.0 dataset cut are explained instead of being misread.
 - **Provenance you can check.** Each imported file is kept as a private copy with its SHA-256; every finding in the technical report cites the file, entry and physical line it comes from; `SHA256SUMS` inside ZIPs is verified.
 - **Hostile input is expected.** Size, row and compression-ratio limits are enforced *before* anything is loaded; malformed CSV, damaged ZIPs, zip bombs and crafted SQLite pages are rejected with a reason, never with a crash.
 - **Privacy controls on the report.** Coordinates can be omitted or rounded (~1 km / ~100 m); TAC and Cell ID can be masked. Rounding is visual only: the originals keep full precision.
@@ -77,7 +78,7 @@ Repetition of a common behaviour can raise the technical interest without raisin
 ## Requirements
 
 - Android 8.0 (API 26) or newer.
-- ICdetector exports: CSV/ZIP from version 2.10.5, 3.0 or 3.1.x (up to 3.1.2), or a `.icdbackup` from 3.0.0 or 3.1.x (up to 3.1.2; schemas 25 and 26).
+- ICdetector exports: CSV/ZIP from version 2.10.5, 3.0 3.1.x or 3.2.0, or a `.icdbackup` from 3.0.0, 3.1.x or 3.2.0 (schemas 25, 26 and 27).
 - No permissions are requested. Files are chosen with the system picker.
 
 ## Install
@@ -116,7 +117,7 @@ The `:core` module has no Android dependency, so the whole import → analysis �
 
 | Suite | Count | Where |
 |---|---|---|
-| Core (JUnit 4, JVM) | 302 | `core/src/test` |
+| Core (JUnit 4, JVM) | 334 | `core/src/test` |
 | App logic (JVM) | 20 | `app/src/test` |
 | Instrumented (device/emulator) | 7 | `app/src/androidTest` |
 
@@ -130,7 +131,7 @@ All samples under `samples/` are **synthetic** and marked as such; the first rea
 |---|---|
 | [`MANUAL.md`](MANUAL.md) | **User manual**: screens, importing, reading the analysis, generating and sharing reports, privacy, troubleshooting |
 | [`docs/export-formats.md`](docs/export-formats.md) | Inventory of every ICdetector export, deduced from its source code |
-| [`docs/backup-format.md`](docs/backup-format.md) | The `.icdbackup` file of ICdetector 3.0.0 and 3.1.x (schemas 25 and 26) and how CellCase reads it |
+| [`docs/backup-format.md`](docs/backup-format.md) | The `.icdbackup` file of ICdetector 3.0.0, 3.1.x and 3.2.0 (schemas 25, 26 and 27) and how CellCase reads it |
 | [`docs/episode-rules.md`](docs/episode-rules.md) | How signals become episodes, priorities and relevance (`episodes/7`) |
 | [`docs/analysis-rules.md`](docs/analysis-rules.md) | Descriptive rules applied to the history |
 | [`docs/cross-sources.md`](docs/cross-sources.md) | Cross-checks between sources (`cross/4`) |

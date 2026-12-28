@@ -1,4 +1,4 @@
-# Límites de importación y memoria (`readers/2.4.1`, D-041, D-046, D-054, D-059, D-060)
+# Límites de importación y memoria (`readers/2.5.0`, D-041, D-046, D-054, D-059, D-060)
 
 CellCase procesa los archivos en el teléfono, sin servidor. Los límites rechazan lo que no cabe **antes de
 acumularlo**; no se captura `OutOfMemoryError` en ningún punto.

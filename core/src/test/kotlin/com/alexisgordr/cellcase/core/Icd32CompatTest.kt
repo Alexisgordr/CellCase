@@ -34,7 +34,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * ICdetector 3.2.0 (CellCase 1.0): copia de esquema 27, que añade `rf_settled` a `history`. Las muestras salen de
+ * ICdetector 3.2.0 (CellCase 1.0.0): copia de esquema 27, que añade `rf_settled` a `history`. Las muestras salen de
  * tools/synth/generate_icd32.py: la base de 3.1.0 actualizada con el `SchemaV27` de ICdetector 3.2.0 (el ALTER y sus dos
  * reparaciones, copiados tal cual) y filas de 3.2.0 con los motivos nuevos.
  */

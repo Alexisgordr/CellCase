@@ -1,6 +1,6 @@
 # CellCase · User manual
 
-Version 0.2.0 · rules `cellcase-rules/3 · episodes/7 · cross/4` · readers `readers/2.4.1`
+Version 1.0.0 · rules `cellcase-rules/4 · episodes/7 · cross/4` · readers `readers/2.5.0`
 
 This manual explains how to use CellCase, how to read what it shows and what its reports can and cannot say. For what the app is and how to build it, see the [README](README.md). For the rules in detail, see the documents under [`docs/`](docs/).
 
@@ -28,7 +28,7 @@ This manual explains how to use CellCase, how to read what it shows and what its
 CellCase does not capture anything by itself. It reads the files that [ICdetector](https://github.com/Alexisgordr/ICdetector) exports and turns them into a report. You need:
 
 - A phone with Android 8.0 or newer with CellCase installed.
-- One or more ICdetector exports (2.10.5, 3.0 or 3.1.x up to 3.1.2), or an ICdetector 3.0.0 or 3.1.x backup (`.icdbackup`, up to 3.1.2), copied to the phone where CellCase runs (it can be the same phone or another one).
+- One or more ICdetector exports (2.10.5, 3.0, 3.1.x or 3.2.0), or an ICdetector 3.0.0, 3.1.x or 3.2.0 backup (`.icdbackup`), copied to the phone where CellCase runs (it can be the same phone or another one).
 
 CellCase asks for no permissions and never connects to the network. Everything stays on the phone until you save a PDF somewhere.
 
@@ -36,11 +36,11 @@ CellCase asks for no permissions and never connects to the network. Everything s
 
 ## 2. Getting exports out of ICdetector
 
-The simplest way, with ICdetector 3.0.0 or 3.1.x, is one file:
+The simplest way, with ICdetector 3.0.0 or later, is one file:
 
 - **Settings → Backup** in ICdetector creates an `ICdetection-backup-<date>-<time>.icdbackup` file that contains the whole database. CellCase extracts from it the same six exports that ICdetector would produce one by one.
 
-The individual exports (ICdetector 2.10.5, 3.0 or 3.1.x up to 3.1.2) also work, alone or combined:
+The individual exports (ICdetector 2.10.5, 3.0, 3.1.x or 3.2.0) also work, alone or combined:
 
 | Export | Where in ICdetector | File name |
 |---|---|---|
@@ -53,11 +53,22 @@ The individual exports (ICdetector 2.10.5, 3.0 or 3.1.x up to 3.1.2) also work, 
 
 CellCase recognises each file **by its content**, not by its name, so renamed files are fine. The history is the most important one: without it there are no measurements to check anything against, although the other formats are still analysed.
 
+### What changes with ICdetector 3.2.0
+
+You import 3.2.0 files exactly as before. A phone updated to 3.2.0 keeps its old rows, so one history or backup usually contains rows of several versions; CellCase tells them apart by the `AppVersion` of each row.
+
+- **Backup.** 3.2.0 uses database schema 27 (3.1.x uses 26). It is read like the others. A backup from a version newer than 3.2.0 is not interpreted, and the message says why.
+- **Radio readings.** Schema 27 adds one mark per history row, which travels only in the backup (the history CSV does not carry it): *settled*, *unsettled* (the first reading after a cell, PCI or channel change, or an older row that the update flagged as a mixed reading) or *from before 3.2.0*. The backup block of the technical report shows the three counts, and the import says so when there are unsettled rows. ICdetector keeps those rows and does not use them as radio history; CellCase keeps them too and its analysis does not change.
+- **New reasons in `NotEvaluatedHeuristics`.** `H13`, `H14` and `H15` with `(handover_sin_asentar)` or `(rf_sin_asentar)`: the reading had not settled yet. `H11(fix_sin_confirmar)`: a GPS position with no earlier one to compare it with. From 3.1.8: `H1(sin_vecinas_modem)`, `H1(vecinas_sin_verificar)`, `H15(agregacion)` and `H15(emparejamiento_modem)`. The technical report explains each one; they are missing data, not a finding.
+- **H3 on a test network.** From 3.2.0, a serving country code that no SIM can roam onto (001, 999, unassigned ranges) makes H3 fail, with the reason *MCC inconsistency: serving 001 is a test or unassigned code*.
+- **Dataset cuts.** 3.2.0 changes how the score is built: inside each group of rules only the largest penalty is subtracted, and no rule alarms on its own. Before, every failed rule was subtracted. H11, H13, H14, H15, H3, the stored coordinates and `ChurnMotion` change too. If a case mixes rows from before and after 3.2.0, the technical report says how many rows are on each side and that their values are not comparable. The same is done for 3.1.8 (H1, H15 and the multi-signal alarms). Episodes and priorities do not change because of it.
+- **Forensic cases** exported by 3.2.0 carry `terminal_en.log` and English columns (`reason_en`, `data_quality_reason_en`, `name_en`, `explanation_en`). CellCase reads them and says so. They are a translation written by ICdetector: the data is still the Spanish original, which is what is analysed. A case rebuilt from a backup does not have them.
+
 ### What changes with ICdetector 3.1.0
 
 You import 3.1.0 files exactly as before; nothing has to be converted. ICdetector 3.1.1 and 3.1.2 only change the app (3.1.1: first-run screen and notification icon; 3.1.2: route counts on the topology filters): their exports and backups are the same as 3.1.0's, so everything below applies to them too. A phone updated from 3.0 to 3.1.0 keeps its old rows, so one history or backup can contain rows of both versions; CellCase tells them apart by each row's `AppVersion`.
 
-- **Backup.** The 3.1.x backups (3.1.0 to 3.1.2) use database schema 26 (3.0.0 uses 25). Both are read. A backup from a version newer than 3.1.2 is not interpreted, and the message says why.
+- **Backup.** The 3.1.x backups (3.1.0 to 3.1.2) use database schema 26 (3.0.0 uses 25). Both are read. For 3.2.0 see the next section.
 - **Three new history columns** (at the end of the CSV), recorded by ICdetector's new rule **H17 Cell churn**:
   - `ChurnCells15m`: how many distinct cell identities served the phone in the previous 15 minutes;
   - `ChurnChanges15m`: how many serving-cell changes there were in those 15 minutes;
@@ -202,7 +213,7 @@ Tap **Generate PDF**. The report is stored inside the case with its mode, langua
 10. **Methodology**, 11. **Conclusion and next steps**, 12. **Limitations**, 13. **Analyst's notes**.
 - **Annexes**: A. files, entries and integrity (SHA-256 of each file, `SHA256SUMS` results); B. validation issues per file; C. evidence references per episode; D. statistical description of the history; E. rules and thresholds; F. privacy and rounding applied; G. (optional) the full list of cross-checks.
 
-Every page carries the generation time, the CellCase version and the rule versions (`cellcase-rules/3 · episodes/7`), and a banner when the data are declared synthetic.
+Every page carries the generation time, the CellCase version and the rule versions (`cellcase-rules/4 · episodes/7`), and a banner when the data are declared synthetic.
 
 ### The cell churn section (H17)
 
@@ -251,7 +262,7 @@ In short (full rules in [`docs/episode-rules.md`](docs/episode-rules.md), [`docs
 
 ## 12. Limits
 
-Limits are applied **before** loading anything, so an oversized file is rejected with a message rather than exhausting memory. Values in 0.2.0 (`readers/2.4.1`; measurements in [`docs/limits.md`](docs/limits.md)):
+Limits are applied **before** loading anything, so an oversized file is rejected with a message rather than exhausting memory. Values in 1.0.0 (`readers/2.5.0`; measurements in [`docs/limits.md`](docs/limits.md)):
 
 | Limit | Value |
 |---|---|
@@ -272,7 +283,7 @@ The case budget is reserved in import order: the first files have priority, and 
 
 ## 13. Troubleshooting
 
-**"File not recognised" for a real ICdetector export.** Histories older than ICdetector 2.1 (fewer than 23 columns) are not supported, and Radio exports exist only from 2.10.4. Backups from 3.0 betas (database schema 20–24) and from versions newer than 3.1.0 (schema above 26) are not interpreted. For any other export, please open an issue with the file if you can share it.
+**"File not recognised" for a real ICdetector export.** Histories older than ICdetector 2.1 (fewer than 23 columns) are not supported, and Radio exports exist only from 2.10.4. Backups from 3.0 betas (database schema 20–24) and from versions newer than 3.2.0 (schema above 27) are not interpreted. For any other export, please open an issue with the file if you can share it.
 
 **Many episodes marked "not assessable".** Usually the time zone was not confirmed, or the history was not imported. Confirm the zone in *Edit case* and make sure the history file (or the backup) is in the case.
 
