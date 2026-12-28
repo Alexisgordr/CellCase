@@ -50,7 +50,12 @@ data class CaseAnalysis(
     /** Perfil local de ICdetector 3.0 (contexto en sombra; no interviene en la valoración, D-055). Null antes de 3.0. */
     val localProfile: LocalProfileSummary? = null,
     /** Cambio de celdas de H17 (ICdetector 3.1.0, en sombra): solo descriptivo, no interviene en la valoración. */
-    val churn: ChurnSummary? = null
+    val churn: ChurnSummary? = null,
+    /**
+     * Las copias de seguridad aportadas, enteras. [results] solo lleva sus partes (cada copia se sustituye por ellas),
+     * así que sin esto el informe perdía el archivo original: su SHA-256, sus avisos y el bloque de la copia (1.0.0).
+     */
+    val backups: List<ImportResult> = emptyList()
 ) {
     fun imported(kind: ExportKind) = results.filter { it.imported && it.kind == kind }
 }
@@ -136,7 +141,8 @@ object CaseAnalyzer {
         val backups = input.mapNotNull { (it.data as? ImportedData.Backup)?.info }
         val profile = LocalProfileAnalyzer.of(merged, episodes, backups)
         val churn = merged?.import?.observations?.let { ChurnAnalyzer.of(it) }
-        return CaseAnalysis(results, merged, ha, events, evDup, coherence, cases, reexports, topo, geo, ss, episodes, assessment, conflicts, versions, cross, aggregateConflicts, profile, churn)
+        return CaseAnalysis(results, merged, ha, events, evDup, coherence, cases, reexports, topo, geo, ss, episodes, assessment, conflicts, versions, cross, aggregateConflicts, profile, churn,
+            input.filter { it.kind == ExportKind.BACKUP })
     }
 
     private fun serviceCoherence(rows: List<HistoryObservation>, events: List<ServiceStateEvent>): ServiceCoherence {

@@ -1,6 +1,6 @@
 # CellCase · User manual
 
-Version 1.0.0 · rules `cellcase-rules/4 · episodes/7 · cross/4` · readers `readers/2.5.0`
+Version 1.0.0 · rules `cellcase-rules/4 · episodes/8 · cross/4` · readers `readers/2.5.0`
 
 This manual explains how to use CellCase, how to read what it shows and what its reports can and cannot say. For what the app is and how to build it, see the [README](README.md). For the rules in detail, see the documents under [`docs/`](docs/).
 
@@ -62,6 +62,7 @@ You import 3.2.0 files exactly as before. A phone updated to 3.2.0 keeps its old
 - **New reasons in `NotEvaluatedHeuristics`.** `H13`, `H14` and `H15` with `(handover_sin_asentar)` or `(rf_sin_asentar)`: the reading had not settled yet. `H11(fix_sin_confirmar)`: a GPS position with no earlier one to compare it with. From 3.1.8: `H1(sin_vecinas_modem)`, `H1(vecinas_sin_verificar)`, `H15(agregacion)` and `H15(emparejamiento_modem)`. The technical report explains each one; they are missing data, not a finding.
 - **H3 on a test network.** From 3.2.0, a serving country code that no SIM can roam onto (001, 999, unassigned ranges) makes H3 fail, with the reason *MCC inconsistency: serving 001 is a test or unassigned code*.
 - **Dataset cuts.** 3.2.0 changes how the score is built: inside each group of rules only the largest penalty is subtracted, and no rule alarms on its own. Before, every failed rule was subtracted. H11, H13, H14, H15, H3, the stored coordinates and `ChurnMotion` change too. If a case mixes rows from before and after 3.2.0, the technical report says how many rows are on each side and that their values are not comparable. The same is done for 3.1.8 (H1, H15 and the multi-signal alarms). Episodes and priorities do not change because of it.
+- **Two warnings with their own name.** *Change in a known cell* (ICdetector's local trust saw an established cell with another channel, radio identifier or position) and *Cell seen in inconsistent places* (the phone's position was very far from where the cell was recorded) used to appear as "Other ICdetector warning". They are the two most frequent reasons in 3.x histories. The plain-language report explains their usual causes, among them the mixed reading after a cell change and a wrong GPS fix, both corrected in ICdetector 3.2.0. Their relevance is the one they already had.
 - **Forensic cases** exported by 3.2.0 carry `terminal_en.log` and English columns (`reason_en`, `data_quality_reason_en`, `name_en`, `explanation_en`). CellCase reads them and says so. They are a translation written by ICdetector: the data is still the Spanish original, which is what is analysed. A case rebuilt from a backup does not have them.
 
 ### What changes with ICdetector 3.1.0
@@ -213,7 +214,7 @@ Tap **Generate PDF**. The report is stored inside the case with its mode, langua
 10. **Methodology**, 11. **Conclusion and next steps**, 12. **Limitations**, 13. **Analyst's notes**.
 - **Annexes**: A. files, entries and integrity (SHA-256 of each file, `SHA256SUMS` results); B. validation issues per file; C. evidence references per episode; D. statistical description of the history; E. rules and thresholds; F. privacy and rounding applied; G. (optional) the full list of cross-checks.
 
-Every page carries the generation time, the CellCase version and the rule versions (`cellcase-rules/4 · episodes/7`), and a banner when the data are declared synthetic.
+Every page carries the generation time, the CellCase version and the rule versions (`cellcase-rules/4 · episodes/8`), and a banner when the data are declared synthetic.
 
 ### The cell churn section (H17)
 

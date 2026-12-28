@@ -4,7 +4,7 @@ Conjunto de reglas: **`cellcase-rules/4`**. Cada hallazgo del informe indica la 
 
 Cambios de `cellcase-rules/4` (CellCase 1.0.0, D-066 y D-067, para ICdetector 3.1.8 y 3.2.0): `COL-RULES/2` (conoce los
 siete motivos nuevos de las reglas no evaluadas) y `QUAL-CUT/2` (avisa también de los cortes de dataset de 3.1.8 y
-3.2.0). Las reglas de episodios (`episodes/7`) no cambian.
+3.2.0). Las reglas de episodios pasan a `episodes/8` (dos motivos con patrón propio; ver episode-rules.md §12).
 
 Cambios de `cellcase-rules/3` (revisión de código del 22/10/2026, D-061): `DESC-SAMPLING/2` (sin zona confirmada se
 muestrea si ninguna fila depende de la zona; mediana por rango más cercano), `COH-TA/2` (sin `TAMeters` no se compara)
@@ -12,7 +12,7 @@ y `COH-DUP/2` (con `ObservedAtUtc`, la «misma hora» es el mismo instante).
 
 **Mediana** (en todo CellCase): con un número par de valores, el menor de los dos centrales, es decir, el valor en
 la posición ⌈n/2⌉ de la lista ordenada (rango más cercano). Siempre es un valor observado. La usan DESC-POWER,
-DESC-SAMPLING, la línea base de potencia de los episodios (`episodes/7`) y el churn (`churn/1`).
+DESC-SAMPLING, la línea base de potencia de los episodios (`episodes/8`) y el churn (`churn/1`).
 
 Cambios de `cellcase-rules/2` (CellCase 0.2.0, D-057, para ICdetector 3.1.0): `COL-RESULTS/2` (verificación externa
 retirada), `COL-RULES/1` (reglas no evaluadas) y `QUAL-CUT/1` (corte de dataset) son nuevas o cambian; el resto de

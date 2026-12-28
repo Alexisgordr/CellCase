@@ -368,6 +368,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         PatternKind.FORENSIC_CASE -> t("report.patternLabel.caso_forense_de_icdetector")
         PatternKind.STABLE_SITE_NOVELTY -> t("report.patternLabel.novedad_en_lugar_habitual")
         PatternKind.SERVICE_DEGRADED -> t("report.patternLabel.servicio_degradado")
+        PatternKind.LOCAL_TRUST -> t("report.patternLabel.cambio_en_celda_conocida")
         PatternKind.OTHER -> t("report.patternLabel.otro_motivo_de_icdetector")
     }
 
@@ -829,6 +830,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         PatternKind.FORENSIC_CASE -> t("report.layTitle.momento_guardado_por_icdetector_para")
         PatternKind.STABLE_SITE_NOVELTY -> t("report.layTitle.celda_nueva_en_un_lugar")
         PatternKind.SERVICE_DEGRADED -> t("report.layTitle.estados_de_servicio_degradado")
+        PatternKind.LOCAL_TRUST -> t("report.layTitle.una_celda_conocida_cambio")
         PatternKind.OTHER -> t("report.layTitle.otro_aviso_de_icdetector")
     }
 
@@ -839,6 +841,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         PatternKind.STABLE_SITE_NOVELTY -> t("report.layShort.celda_nueva")
         PatternKind.SERVICE_DEGRADED -> t("report.patternLabel.servicio_degradado")
         PatternKind.FORENSIC_CASE -> t("report.layShort.caso_guardado")
+        PatternKind.LOCAL_TRUST -> t("report.layShort.celda_conocida")
         else -> layTitle(g).substringBefore(" ").let { layTitle(g).take(22) }
     }
 
@@ -876,6 +879,8 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
             PatternKind.STABLE_SITE_NOVELTY -> t("report.layWhat.en_un_lugar_donde_el", layDays(g.days).replaceFirstChar { it.uppercase() })
             PatternKind.SERVICE_DEGRADED -> t("report.layWhat.el_telefono_se_quedo_sin", layTimes(g.moments), layDays(g.days))
             PatternKind.FORENSIC_CASE -> t("report.layWhat.icdetector_guardo_un_registro_detallado", layDays(g.days).replaceFirstChar { it.uppercase() })
+            PatternKind.LOCAL_TRUST -> t("report.layWhat.una_celda_conocida_cambio", layDays(g.days).replaceFirstChar { it.uppercase() }, layTimes(g.moments), cellsLay(ctx, g))
+            PatternKind.GEOGRAPHY -> t("report.layWhat.celda_lejos_de_su_sitio", layDays(g.days).replaceFirstChar { it.uppercase() }, layTimes(g.moments), cellsLay(ctx, g))
             else -> t("report.layWhat.icdetector_registro_un_aviso_de", layDays(g.days).replaceFirstChar { it.uppercase() }, layTimes(g.moments), cellsLay(ctx, g))
         }
         if (g.kind == PatternKind.FORENSIC_CASE || eps.any { it.sources.contains(SignalSource.FORENSIC_CASE) }) {
@@ -919,6 +924,14 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
             t("report.layExplanations.el_telefono_pudo_conectarse_a"))
         PatternKind.SERVICE_DEGRADED -> listOf(t("report.layExplanations.zonas_con_poca_cobertura_como"), t("report.layExplanations.reinicios_o_cambios_de_modo"))
         PatternKind.FORENSIC_CASE -> listOf(t("report.layExplanations.icdetector_guarda_estos_registros_cuando"))
+        PatternKind.LOCAL_TRUST -> listOf(
+            t("report.layExplanations.lectura_mezclada_tras_cambio"),
+            t("report.layExplanations.la_operadora_puede_haber_reconfigurado"),
+            t("report.layExplanations.celda_conocida_se_vigila_porque"))
+        PatternKind.GEOGRAPHY -> listOf(
+            t("report.layExplanations.una_posicion_gps_erronea"),
+            t("report.layExplanations.celda_de_mucho_alcance"),
+            t("report.layExplanations.posicion_se_vigila_porque"))
         else -> listOf(t("report.layExplanations.las_comprobaciones_de_icdetector_no"),
             t("report.layExplanations.con_los_datos_disponibles_no"))
     }
@@ -1074,6 +1087,24 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
     private fun fileOf(ctx: TextContext, importId: String) = ctx.results.flatMap { it.withParts() }.firstOrNull { it.importId == importId }?.fileName ?: importId
 
     /** Copia de seguridad: lo que declara el manifiesto, lo comprobado y de dónde salen las partes (backup-format.md). */
+    /**
+     * Las copias de seguridad del expediente. La app pasa al informe los resultados del análisis, donde cada copia ya está
+     * sustituida por sus partes; entonces se toman del análisis ([CaseAnalysis.backups]). Si el contexto ya las trae, esas.
+     */
+    private fun backupsOf(ctx: TextContext, a: CaseAnalysis): List<ImportResult> =
+        ctx.results.filter { it.kind == ExportKind.BACKUP }.ifEmpty { a.backups }
+
+    /** Todos los archivos: cada copia seguida de sus partes, y el resto. Una copia que el contexto no trae va delante de las suyas. */
+    private fun filesOf(ctx: TextContext, a: CaseAnalysis): List<ImportResult> {
+        val listed = ctx.results.flatMap { it.withParts() }
+        val ids = listed.map { it.importId }.toSet()
+        val missing = a.backups.filter { it.importId !in ids }
+        if (missing.isEmpty()) return listed
+        val partIds = missing.flatMap { b -> b.backupParts.map { it.importId } }.toSet()
+        // Las partes que el contexto ya trae se listan bajo su copia; lo demás, después y en su orden
+        return missing.flatMap { b -> listOf(b) + b.backupParts } + listed.filter { it.importId !in partIds }
+    }
+
     private fun backupBlocks(ctx: TextContext, r: ImportResult): List<Block> {
         val info = (r.data as? ImportedData.Backup)?.info
         val rows = ArrayList<Pair<String, String>>()
@@ -1406,7 +1437,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
             t("report.methodology.revisar_alarma_de_icdetector_o"),
             t("report.methodology.contexto_el_resto_los_estados"),
             t("report.methodology.versiones_cambios_en_docs_episode", READERS_VERSION, RULESET_VERSION, EPISODE_RULES_VERSION, CROSS_RULES_VERSION) +
-                (if (ctx.results.any { it.kind == ExportKind.BACKUP }) " " + t("report.methodology.backup_version", com.alexisgordr.cellcase.core.backup.IcdBackupFormat.READER_VERSION) else "") +
+                (if (backupsOf(ctx, a).isNotEmpty()) " " + t("report.methodology.backup_version", com.alexisgordr.cellcase.core.backup.IcdBackupFormat.READER_VERSION) else "") +
                 (if (a.localProfile != null) " " + t("report.methodology.profile_version", PROFILE_RULES_VERSION) else "") +
                 (if (a.churn != null) " " + t("report.methodology.churn_version", com.alexisgordr.cellcase.core.analysis.CHURN_RULES_VERSION) else "")
         ), TextStyle.SMALL)
@@ -1817,11 +1848,11 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         // Archivos
         out += Block.Table(
             listOf(Column(t("report.sourcesAndQuality.archivo"), 2.8f), Column(t("report.sourcesAndQuality.tipo"), 1.6f), Column(t("report.networkContext.estado"), 1.5f), Column(t("report.sourcesAndQuality.contenido"), 2.3f), Column(t("report.sourcesAndQuality.periodo"), 2.6f)),
-            ctx.results.flatMap { it.withParts() }.map { r -> listOf(r.fileName, kindLabel(r.kind), stateLabel(r.state), if (r.imported) countsText(r) else (r.messageText?.let { tr(it) } ?: "—"), periodText(ctx, r.period)) },
+            filesOf(ctx, a).map { r -> listOf(r.fileName, kindLabel(r.kind), stateLabel(r.state), if (r.imported) countsText(r) else (r.messageText?.let { tr(it) } ?: "—"), periodText(ctx, r.period)) },
             t("report.sourcesAndQuality.archivos_aportados")
         )
-        ctx.results.filter { it.kind == ExportKind.BACKUP }.forEach { out += backupBlocks(ctx, it) }
-        val integ = ctx.results.flatMap { it.withParts() }.filter { it.imported && it.integrity != null && it.integrity.status != IntegrityStatus.NOT_PROVIDED }
+        backupsOf(ctx, a).forEach { out += backupBlocks(ctx, it) }
+        val integ = filesOf(ctx, a).filter { it.imported && it.integrity != null && it.integrity.status != IntegrityStatus.NOT_PROVIDED }
         if (integ.isNotEmpty()) out += Block.Paragraph(t("report.sourcesAndQuality.integridad_interna") + integ.joinToString("; ") { "${it.fileName}: ${integrityLabel(it)}" } +
             t("report.sourcesAndQuality.sha256sums_solo_detecta_cambios_posteriores"), TextStyle.SMALL)
         a.history?.let { m ->
@@ -1916,11 +1947,11 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         out += Block.Heading(2, t("report.annexes.a_archivos_entradas_e_integridad"))
         out += Block.Table(
             listOf(Column(t("report.sourcesAndQuality.archivo"), 2.4f), Column(t("report.annexes.sha_256_del_archivo"), 4.4f, mono = true), Column(t("report.annexes.tamano"), 0.9f, Align.RIGHT, noWrap = true), Column(t("report.annexes.integridad_interna"), 2.2f)),
-            ctx.results.flatMap { it.withParts() }.map { listOf(it.fileName, it.sha256, bytes(it.sizeBytes), if (it.imported) integrityLabel(it) else stateLabel(it.state)) },
+            filesOf(ctx, a).map { listOf(it.fileName, it.sha256, bytes(it.sizeBytes), if (it.imported) integrityLabel(it) else stateLabel(it.state)) },
             t("report.annexes.huella_de_cada_archivo_aportado")
         )
         out += Block.Paragraph(t("report.annexes.sha_256_calculado_por_cellcase"), TextStyle.SMALL)
-        val zips = ctx.results.flatMap { it.withParts() }.filter { it.entries.isNotEmpty() }
+        val zips = filesOf(ctx, a).filter { it.entries.isNotEmpty() }
         if (zips.isNotEmpty()) out += Block.Table(
             listOf(Column(t("report.sourcesAndQuality.archivo"), 2.2f), Column(t("report.annexes.entrada"), 2.2f), Column(t("report.annexes.papel"), 1.6f), Column(t("report.annexes.filas"), 0.8f, Align.RIGHT), Column(t("report.annexes.tamano"), 1f, Align.RIGHT, noWrap = true)),
             zips.flatMap { r -> r.entries.map { e -> listOf(r.fileName, e.name, roleLabel(e.role), e.rows?.let { int(it) } ?: "—", bytes(e.bytes)) } },
@@ -1928,7 +1959,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         )
         // B. incidencias
         out += Block.Heading(2, t("report.annexes.b_incidencias_de_validacion"))
-        val issueRows = ctx.results.flatMap { it.withParts() }.flatMap { r -> r.issues.map { i -> r to i } }
+        val issueRows = filesOf(ctx, a).flatMap { r -> r.issues.map { i -> r to i } }
         if (issueRows.isEmpty()) out += Block.Paragraph(t("report.annexes.sin_incidencias"))
         else out += Block.Table(
             listOf(Column(t("report.sourcesAndQuality.archivo"), 2f), Column(t("report.annexes.codigo"), 1.7f, mono = true), Column(t("report.annexes.gravedad"), 0.9f), Column(t("report.annexes.filas"), 0.7f, Align.RIGHT), Column(t("report.annexes.descripcion_y_ejemplos"), 4.6f)),

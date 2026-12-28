@@ -18,7 +18,7 @@ import java.time.LocalDate
 /**
  * Versión de las reglas de episodios. Cambios respecto a `episodes/1` en docs/episode-rules.md §6.
  */
-const val EPISODE_RULES_VERSION = "episodes/7"
+const val EPISODE_RULES_VERSION = "episodes/8"
 
 /** Origen de una señal. Historial, caso forense y Stable-Site son valoraciones de ICdetector. */
 enum class SignalSource { HISTORY_COLLECTOR, FORENSIC_CASE, SERVICE_STATE, STABLE_SITE_SHADOW }

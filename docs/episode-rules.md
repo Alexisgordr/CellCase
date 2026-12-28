@@ -1,4 +1,4 @@
-# Reglas de episodios (`episodes/7`)
+# Reglas de episodios (`episodes/8`)
 
 Código: `core/.../analysis/Episodes.kt` (`EpisodeEngine`) y `Patterns.kt`. Todo es determinista: las mismas
 importaciones producen los mismos episodios, prioridades y numeración.
@@ -173,3 +173,19 @@ Efecto en las muestras sintéticas: el número de episodios no cambia; ningún e
   la calidad a «limitada» y le quitaba «sin caso forense».
 - Con las muestras sintéticas no cambia ninguna prioridad ni relevancia. En el caso de 40.000 filas de las pruebas
   (importado con zona de Madrid y analizado en UTC), 924 episodios pasan de 14 a 15 días de recurrencia, por la zona.
+
+## 12. Cambios en `episodes/8` (CellCase 1.0.0, D-068)
+
+Dos motivos de ICdetector 3.x dejaban de clasificarse y caían en «otro motivo de ICdetector». En un historial real de
+3.1.x eran 30 de 43 episodios.
+
+- **`LOCAL_TRUST`** (nuevo): «Cambio en identidad celular consolidada (PCI | ARFCN | GEOMETRY)», de la confianza local de
+  celda. Nombre en el informe: «Cambio en una celda conocida».
+- **`GEOGRAPHY`**: reconoce también «Celda detectada a distancia anómala (> N m)»; antes solo el texto «geográfica».
+
+No cambia la relevancia: `LOCAL_TRUST` no es un patrón de identidad a efectos de §7 (como no lo era «otro motivo»), así
+que un aviso sub-umbral sigue sin indicios y uno con alarma sigue necesitando más datos. Sí cambia la agrupación: los
+episodios se forman por celda y patrón, de modo que un historial con estos motivos puede dar otros episodios que con
+`episodes/7`. El informe explicado da para cada uno sus causas habituales, entre ellas la lectura mezclada tras un
+cambio de celda y una posición GPS errónea, que ICdetector 3.2.0 corrige.
+

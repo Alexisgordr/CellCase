@@ -10,7 +10,13 @@ import com.alexisgordr.cellcase.core.model.RadioTech
  */
 enum class PatternKind {
     BAND_CHANGE, RF_IDENTITY, POWER_DEVIATION, TAC_DEVIATION, TIMING_ADVANCE, TRANSITION, ISOLATED_CELL,
-    NETWORK_IDENTITY, SPECTRUM, CIPHERING, GEOGRAPHY, LATENCY, FORENSIC_CASE, STABLE_SITE_NOVELTY, SERVICE_DEGRADED, OTHER
+    NETWORK_IDENTITY, SPECTRUM, CIPHERING, GEOGRAPHY, LATENCY, FORENSIC_CASE, STABLE_SITE_NOVELTY, SERVICE_DEGRADED,
+    /**
+     * Confianza local de celda (ICdetector 3.0 o posterior): una celda ya consolidada aparece con otro PCI, otro canal u
+     * otra posición («Cambio en identidad celular consolidada (PCI | ARFCN | GEOMETRY)»). Hasta `episodes/7` era [OTHER].
+     */
+    LOCAL_TRUST,
+    OTHER
 }
 
 /** Un motivo individual de ICdetector (una fila puede tener varios, separados por « | »). */
@@ -36,6 +42,9 @@ object ReasonParser {
         return t.split(" | ").map { it.trim() }.filter { it.isNotEmpty() }.map { part ->
             val l = part.lowercase()
             val kind = when {
+                // episodes/8 — Antes caían en OTHER («otro aviso de ICdetector»): son los dos motivos más frecuentes de 3.x.
+                "identidad celular consolidada" in l -> PatternKind.LOCAL_TRUST
+                "distancia anómala" in l -> PatternKind.GEOGRAPHY
                 "downgrade de banda" in l -> PatternKind.BAND_CHANGE
                 "identidad rf" in l -> PatternKind.RF_IDENTITY
                 "potencia anómala" in l || "salto potencia" in l || "huella rf" in l -> PatternKind.POWER_DEVIATION
