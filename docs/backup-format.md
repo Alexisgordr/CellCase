@@ -1,6 +1,6 @@
-# Copia de seguridad de ICdetector 3.0.0 y 3.1.0 (`.icdbackup`) en CellCase
+# Copia de seguridad de ICdetector 3.0.0, 3.1.x y 3.2.0 (`.icdbackup`) en CellCase
 
-Lector: `backup-icd/1.2.0` (`core/.../backup/IcdBackup.kt`). Decisiones: D-052 (licencia y reproducción autorizada),
+Lector: `backup-icd/1.3.0` (`core/.../backup/IcdBackup.kt`). Decisiones: D-052 (licencia y reproducción autorizada),
 D-053 (compatibilidad 3.0), D-054 (lectura de la copia y presupuesto), D-057 (esquema 26). Fuentes consultadas:
 ICdetector `v3.0.0` (commit `f5173a8`) y `v3.1.0` (commit `90627b7`, §7).
 
@@ -136,3 +136,27 @@ de ella es su `versionCode` (41), que escribe en el `case.json` de los casos for
 **ICdetector 3.1.2** (`versionCode` 42, etiqueta `v3.1.2`, commit `0e8f8fa`): igual. Entre `v3.1.1` y `v3.1.2` solo
 cambian la pantalla de Topología (cada filtro muestra cuántas rutas tiene) y sus textos; ningún archivo de exportación,
 copia o esquema. CellCase escribe su `versionCode` (42) en los casos forenses reconstruidos.
+
+## 8. Esquema 27 (ICdetector 3.2.0, D-066)
+
+ICdetector 3.2.0 escribe el esquema 27. Respecto al 26 solo cambia `history`, que gana una columna al final:
+
+| Columna | Valor | Significado |
+|---|---|---|
+| `rf_settled` | `1` | Lectura asentada: dos lecturas seguidas con el mismo CID, PCI y canal. |
+| | `0` | Sin asentar: la primera lectura tras un cambio de celda, de PCI o de canal; o una fila antigua que la actualización marcó como lectura mezclada. |
+| | `NULL` | Fila anterior a 3.2.0 que la actualización no marcó. ICdetector la trata como asentada. |
+
+Lo que hace CellCase:
+
+- Lee las copias de esquema 25, 26 y 27. Una copia de esquema 28 o posterior se rechaza, como antes.
+- **El historial reconstruido es el de 3.1.0** (57 columnas): ICdetector 3.2.0 no exporta `rf_settled` en su CSV.
+- Cuenta los tres valores y los muestra en el bloque de la copia del informe («Lecturas de radio (3.2.0)»). Si hay filas
+  sin asentar, la importación lo dice con un aviso informativo (`BACKUP_RF_UNSETTLED`). El análisis no cambia: esas
+  filas siguen en el historial, igual que en ICdetector.
+- Los casos forenses de una copia se reconstruyen con el formato de 3.1.0. El ZIP que exporta 3.2.0 añade
+  `terminal_en.log` y columnas en inglés; al importarlo, CellCase los conserva sin interpretarlos (pendiente).
+
+Comprobación: `tools/synth/generate_icd32.py` actualiza la base sintética de 3.1.0 con el `SchemaV27` de ICdetector
+3.2.0 (el `ALTER` y sus dos reparaciones, copiados tal cual) y añade filas de 3.2.0. `Icd32CompatTest` comprueba la
+importación, la reconstrucción byte a byte y el recuento.

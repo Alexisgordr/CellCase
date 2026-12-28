@@ -131,8 +131,8 @@ class BackupImportTest {
         // 26 (ICdetector 3.1.0) se lee; aquí el manifiesto no cuadra con la base (esquema 25) y se avisa
         val s26 = state { it.replace("\"schemaVersion\": 25", "\"schemaVersion\": 26") }
         assertEquals(ImportState.IMPORTED, s26.state); assertTrue(s26.issues.any { it.code == "BACKUP_USER_VERSION" })
-        val newer = state { it.replace("\"schemaVersion\": 25", "\"schemaVersion\": 27") }
-        assertEquals(ImportState.INCOMPATIBLE, newer.state); assertTrue(newer.messageText.toString().contains("27"))
+        val newer = state { it.replace("\"schemaVersion\": 25", "\"schemaVersion\": 28") }
+        assertEquals(ImportState.INCOMPATIBLE, newer.state); assertTrue(newer.messageText.toString().contains("28"))
         assertEquals(ImportState.INCOMPATIBLE, state { it.replace("\"schemaVersion\": 25", "\"schemaVersion\": 19") }.state)
         assertEquals(ImportState.UNRECOGNIZED, state { it.replace("com.alexisgordr.icdetector", "com.otra.app") }.state)
         assertEquals(ImportState.INCOMPATIBLE, state { "no es json" }.state)
@@ -316,7 +316,7 @@ class BackupImportTest {
             if (mode == com.alexisgordr.cellcase.core.report.ReportMode.FULL) {
                 assertTrue("$lang: bloque de la copia", text.contains(com.alexisgordr.cellcase.core.i18n.Messages.format(lang, "backup.report.title", emptyList())))
                 assertTrue("$lang: partes en la tabla de archivos", text.contains("SYNTHETIC_icd30_fresh.icdbackup › history.csv"))
-                assertTrue("$lang: versión del lector", text.contains("backup-icd/1.2.0"))
+                assertTrue("$lang: versión del lector", text.contains("backup-icd/1.3.0"))
             }
             assertFalse("$lang $mode: texto sin traducir", Regex("\\b(import\\.backup|backup\\.report|profile\\.(level|lay|k|v|col|abstain|mode|maturity|title|intro))\\.?\\w").containsMatchIn(text))
             com.alexisgordr.cellcase.core.report.ReportBuilder(com.alexisgordr.cellcase.core.report.reportTexts(lang)).writePdf(ctx, a, ByteArrayOutputStream())

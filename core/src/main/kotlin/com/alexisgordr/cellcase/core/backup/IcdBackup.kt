@@ -37,14 +37,17 @@ object IcdBackupFormat {
     const val MANIFEST = "manifest.json"
     const val DATABASE = "icdetector_history.db"
     const val SETTINGS = "settings.json"
-    /** Esquema más reciente que CellCase conoce: el de ICdetector 3.1.0 (3.0.0 escribe el 25). */
-    const val SCHEMA = 26
-    /** Esquemas que se leen: 25 (3.0.0) y 26 (3.1.0, añade el churn de H17 al historial). */
-    val SUPPORTED_SCHEMAS: Set<Int> = setOf(25, 26)
+    /** Esquema más reciente que CellCase conoce: el de ICdetector 3.2.0 (3.0.0 escribe el 25 y 3.1.x el 26). */
+    const val SCHEMA = 27
+    /**
+     * Esquemas que se leen: 25 (3.0.0), 26 (3.1.x, añade el churn de H17 al historial) y 27 (3.2.0, añade
+     * `rf_settled` al historial: ver [Icd30Exports.RF_SETTLED_COLUMN]).
+     */
+    val SUPPORTED_SCHEMAS: Set<Int> = setOf(25, 26, 27)
     /** Las betas de 3.0 escribían del 20 al 24: no se leen. */
     const val FIRST_SCHEMA = 20
     /** Versión del lector de copias. Se guarda con la importación, como la de los demás lectores. */
-    const val READER_VERSION = "backup-icd/1.2.0"
+    const val READER_VERSION = "backup-icd/1.3.0"
 }
 
 /** Límites de la copia (docs/limits.md). La base no se carga en memoria: se copia a un archivo temporal. */
@@ -77,6 +80,35 @@ data class BackupLimits(
     val maxPartReadBytes: Long = 32L * 1024 * 1024
 )
 
+/**
+ * Recuento de `history.rf_settled` (ICdetector 3.2.0, `SchemaV27`). ICdetector no exporta esta columna: solo viaja en
+ * la copia. Dice qué filas usa como historial de radio (H13, H15 y la confianza local) y cuáles no.
+ * - [settled]: 1, lectura asentada (dos lecturas seguidas con el mismo CID, PCI y canal).
+ * - [unsettled]: 0, primera lectura tras un cambio de celda, de PCI o de canal, o fila antigua que la actualización a
+ *   3.2.0 marcó como lectura mezclada. ICdetector la guarda para auditoría y no aprende de ella.
+ * - [before]: NULL, fila anterior a 3.2.0 que la actualización no marcó. ICdetector la trata como asentada.
+ * - [other]: cualquier otro valor (no lo escribe ninguna versión conocida).
+ */
+data class RfSettledCounts(val settled: Int, val unsettled: Int, val before: Int, val other: Int = 0) {
+    val total: Int get() = settled + unsettled + before + other
+
+    companion object {
+        /** Null si `history` no tiene la columna (bases de esquema 25 y 26). */
+        fun of(db: SqliteFile): RfSettledCounts? {
+            val t = db.table("history") ?: return null
+            val c = t.indexOf(Icd30Exports.RF_SETTLED_COLUMN)
+            if (c < 0) return null
+            var settled = 0; var unsettled = 0; var before = 0; var other = 0
+            for (r in db.rows(t)) when (val v = r[c]) {
+                null -> before++
+                is Number -> when (v.toLong()) { 1L -> settled++; 0L -> unsettled++; else -> other++ }
+                else -> other++
+            }
+            return RfSettledCounts(settled, unsettled, before, other)
+        }
+    }
+}
+
 /** Lo que dice el manifiesto y lo comprobado sobre la base. */
 data class BackupInfo(
     val format: Int?,
@@ -100,7 +132,9 @@ data class BackupInfo(
     /** Referencias del perfil local (`local_profile`) por madurez: LEARNING, MATURE, STALE. */
     val profileReferences: Map<String, Int>,
     /** Cambios del modo del perfil local (`profile_mode_events`): instante, modo y versión. */
-    val profileModes: List<Triple<Instant?, String?, String?>>
+    val profileModes: List<Triple<Instant?, String?, String?>>,
+    /** Estado RF de las filas del historial (`history.rf_settled`, esquema 27, ICdetector 3.2.0). Null si la base no lo tiene. */
+    val rfSettled: RfSettledCounts? = null
 ) {
     val integrityVerified: Boolean get() = declaredSha256 != null && declaredSha256.equals(databaseSha256, ignoreCase = true) && declaredBytes == databaseBytes
 }
@@ -207,7 +241,11 @@ object IcdBackupReader {
                         if (db.readVersion == 2) issues.add("BACKUP_WAL", Severity.WARNING, IcdBackupFormat.DATABASE, msg("import.backup.wal"))
                         if (db.table("history") == null) return fail(ImportState.INCOMPATIBLE, msg("import.backup.history_missing"), entries, info)
                         info = info.copy(tables = db.tables.values.associate { it.name to db.count(it) }.toSortedMap(), profileReferences = profileReferences(db),
-                            profileModes = profileModes(db))
+                            profileModes = profileModes(db), rfSettled = RfSettledCounts.of(db))
+                        info.rfSettled?.let { s ->
+                            if (s.unsettled > 0) issues.add("BACKUP_RF_UNSETTLED", Severity.INFO, "history.${Icd30Exports.RF_SETTLED_COLUMN}", msg("import.backup.rf_unsettled", s.unsettled, s.total))
+                            if (s.other > 0) issues.add("BACKUP_RF_SETTLED_UNKNOWN", Severity.WARNING, "history.${Icd30Exports.RF_SETTLED_COLUMN}", msg("import.backup.rf_settled_unknown", s.other))
+                        }
                         val exportAt = info.createdAt ?: Instant.ofEpochMilli(file.lastModified())
                         issues.add("BACKUP_RECONSTRUCTED", Severity.INFO, null, msg("import.backup.reconstructed", exportAt.toString()))
                         val parts = parts(db, info, exportAt, fileName, importId, zone, checkpoint, budget, issues, limits)

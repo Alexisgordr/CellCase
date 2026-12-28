@@ -1088,6 +1088,7 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
             if (tables.isNotEmpty()) rows += t("backup.report.tables") to tables.joinToString(" · ")
             rows += t("backup.report.parts") to r.backupParts.joinToString("; ") { p -> kindLabel(p.kind) + (if (p.imported) "" else " (" + stateLabel(p.state).lowercase() + ")") }.ifEmpty { "—" }
             if (info.profileReferences.isNotEmpty()) rows += t("backup.report.profile_refs") to info.profileReferences.entries.joinToString(" · ") { "${profileMaturity(it.key)} ${int(it.value)}" }
+            info.rfSettled?.let { s -> rows += t("backup.report.rf_settled") to t("backup.report.rf_settled_value", int(s.settled), int(s.unsettled), int(s.before)) }
         } else rows += t("report.networkContext.estado") to (r.messageText?.let { tr(it) } ?: stateLabel(r.state))
         return listOf(Block.Heading(2, t("backup.report.title")), Block.KeyValues(rows), Block.Paragraph(t("backup.report.note"), TextStyle.SMALL))
     }

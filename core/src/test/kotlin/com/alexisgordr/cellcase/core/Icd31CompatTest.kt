@@ -50,8 +50,7 @@ class Icd31CompatTest {
     // ── 1. Copia de esquema 26 ──
 
     @Test fun schema26IsSupportedAndTheBetasAndNewerAreNot() {
-        assertEquals(26, IcdBackupFormat.SCHEMA)
-        assertEquals(setOf(25, 26), IcdBackupFormat.SUPPORTED_SCHEMAS)
+        assertTrue(26 in IcdBackupFormat.SUPPORTED_SCHEMAS)   // el más reciente es ya el 27: ver Icd32CompatTest
         val r = IcdBackupReader.read(backup, "c.icdbackup", "c", TestSupport.MADRID, tempDir = Files.createTempDirectory("b").toFile())
         assertEquals(ImportState.IMPORTED, r.state)
         val info = (r.data as ImportedData.Backup).info

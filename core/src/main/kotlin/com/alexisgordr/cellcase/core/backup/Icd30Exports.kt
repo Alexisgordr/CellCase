@@ -577,6 +577,11 @@ class Icd30Exports(
             "ProfileAlgorithm,ProfileRevision,ProfileEvidence,ProfileLearned,ProfileHoldout,RowId,ObservationId"
         /** ICdetector 3.1.0: las mismas 54 columnas y el churn de H17 al final (57). */
         const val HISTORY_HEADER_31 = "$HISTORY_HEADER,ChurnCells15m,ChurnChanges15m,ChurnMotion"
+        /**
+         * Columna de `history` que añade el esquema 27 (`SchemaV27`, ICdetector 3.2.0). ICdetector NO la exporta en el
+         * historial CSV (siguen siendo 57 columnas), así que aquí tampoco: se cuenta aparte ([RfSettledCounts]).
+         */
+        const val RF_SETTLED_COLUMN = "rf_settled"
         /** Columnas de `history` que añade el esquema 26 (`SchemaV26`). */
         val CHURN_COLUMNS = listOf("churn_cells_15m", "churn_changes_15m", "churn_motion")
         const val SERVICE_HEADER = "TimestampUtc,State,DataRegistered,VoiceRegistered,Searching,Roaming,NetworkOperator,NetworkName,SimOperator," +
@@ -632,6 +637,13 @@ class Icd30Exports(
             "3.1.0" -> 40L
             "3.1.1" -> 41L   // 3.1.1 y 3.1.2: mismo esquema 26 y mismas exportaciones que 3.1.0
             "3.1.2" -> 42L
+            "3.1.3" -> 43L   // 3.1.3 a 3.1.8: mismo esquema 26
+            "3.1.4" -> 44L
+            "3.1.5" -> 45L
+            "3.1.6" -> 46L
+            "3.1.7" -> 47L
+            "3.1.8" -> 48L
+            "3.2.0" -> 49L   // esquema 27
             else -> 0L
         }
 
