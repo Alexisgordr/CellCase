@@ -1,12 +1,13 @@
 # Copia de seguridad de ICdetector 3.0.0, 3.1.x y 3.2.0 (`.icdbackup`) en CellCase
 
 Lector: `backup-icd/1.3.0` (`core/.../backup/IcdBackup.kt`). Decisiones: D-052 (licencia y reproducción autorizada),
-D-053 (compatibilidad 3.0), D-054 (lectura de la copia y presupuesto), D-057 (esquema 26). Fuentes consultadas:
-ICdetector `v3.0.0` (commit `f5173a8`) y `v3.1.0` (commit `90627b7`, §7).
+D-053 (compatibilidad 3.0), D-054 (lectura de la copia y presupuesto), D-057 (esquema 26), D-066 a D-068 (esquema 27).
+Fuentes consultadas: ICdetector `v3.0.0` (commit `f5173a8`), `v3.1.0` (commit `90627b7`, §7) y `v3.2.0` (commit
+`7ed48c7`, §8).
 
 ## 1. Qué es
 
-ICdetector 3.0.0 y 3.1.0 escriben la copia desde Ajustes. Es un ZIP con tres entradas:
+ICdetector 3.0.0 y posteriores escriben la copia desde Ajustes. Es un ZIP con tres entradas:
 
 | Entrada | Contenido |
 |---|---|
@@ -155,7 +156,9 @@ Lo que hace CellCase:
   sin asentar, la importación lo dice con un aviso informativo (`BACKUP_RF_UNSETTLED`). El análisis no cambia: esas
   filas siguen en el historial, igual que en ICdetector.
 - Los casos forenses de una copia se reconstruyen con el formato de 3.1.0. El ZIP que exporta 3.2.0 añade
-  `terminal_en.log` y columnas en inglés; al importarlo, CellCase los conserva sin interpretarlos (pendiente).
+  `terminal_en.log` y columnas en inglés, que ICdetector genera al exportar y no guarda en la base: no se pueden
+  reconstruir. Al importar ese ZIP, CellCase sí los lee (export-formats.md §8d).
+- En el informe, el bloque de la copia sale también cuando la app solo pasa sus partes (D-068).
 
 Comprobación: `tools/synth/generate_icd32.py` actualiza la base sintética de 3.1.0 con el `SchemaV27` de ICdetector
 3.2.0 (el `ALTER` y sus dos reparaciones, copiados tal cual) y añade filas de 3.2.0. `Icd32CompatTest` comprueba la

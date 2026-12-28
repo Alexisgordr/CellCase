@@ -64,5 +64,9 @@ esa fila queda sin el dato; no se rechaza el archivo (`history-csv/1.2.0`).
   de 3.1.0.
 - Cuenta los cambios de servidora con la misma definición que H10 (ping-pong): coincidir con ella no es una
   confirmación independiente.
-- `churn/1` solo cambiará de versión si cambia lo que se calcula o se presenta. Cuando ICdetector publique umbrales
-  (3.2, según su CHANGELOG), habrá que decidir aparte si CellCase los cita.
+- `churn/1` solo cambiará de versión si cambia lo que se calcula o se presenta.
+- **ICdetector 3.2.0** no publicó umbrales: H17 sigue en sombra. Sí cambió cómo calcula `ChurnMotion` (por el
+  desplazamiento en la ventana de 15 minutos, no por la velocidad del último fix), así que el estado de movimiento de
+  las filas de 3.2.0 no es comparable con el de las anteriores. CellCase lo dice en el aviso del corte de dataset de
+  3.2.0 (D-067) y sigue mostrando el valor tal como viene. Cuando ICdetector publique umbrales, habrá que decidir
+  aparte si CellCase los cita.

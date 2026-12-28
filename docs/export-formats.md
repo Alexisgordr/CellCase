@@ -679,6 +679,34 @@ columnas de capacidad (v2.10.0+, esquema 18).
 - **Copia de seguridad `.icdbackup`**: esquema 26; docs/backup-format.md §7.
 - **Sin red**: ICdetector 3.1.0 ya no pide el permiso de Internet.
 
+## 8d. Cambios de ICdetector 3.1.8 y 3.2.0 (D-066, D-067, D-068)
+
+Leído del código de ICdetector `v3.2.0` (`versionCode` 49, `7ed48c7`) y de su `Status.md`.
+
+**Historial CSV.** Sin cambios de formato: las mismas 57 columnas de 3.1.0. Cambia el contenido:
+
+- `NotEvaluatedHeuristics` gana motivos. De 3.1.8: `H1(sin_vecinas_modem)`, `H1(vecinas_sin_verificar)`,
+  `H15(agregacion)`, `H15(emparejamiento_modem)`. De 3.2.0: `H13/H14/H15(handover_sin_asentar)`,
+  `H13/H14/H15(rf_sin_asentar)` y `H11(fix_sin_confirmar)`.
+- `FailedHeuristics`: H3 puede llevar «Inconsistencia MCC: servidora 001 es un código de pruebas o no asignado (SIM 226)».
+- `SecurityScore`: desde 3.2.0 resta una sola penalización por grupo de reglas (corte de dataset).
+- Tras un cambio de celda puede haber dos filas seguidas de la misma celda: la primera lectura y la asentada.
+
+**Copia de seguridad.** Esquema 27: `history.rf_settled` (ver backup-format.md §8). No se exporta en el CSV.
+
+**Caso forense (ZIP).** Añadidos de 3.2.0, todos al final y listados en `SHA256SUMS.txt`:
+
+| Entrada | Añadido |
+|---|---|
+| `timeline.csv` | Columnas `reason_en` y `data_quality_reason_en` |
+| `heuristics.csv` | Columnas `name_en` y `explanation_en` |
+| `terminal_en.log` | Archivo nuevo: `terminal.log` en inglés, una línea por cada línea del original |
+
+El original en castellano no cambia. CellCase lee los añadidos al modelo y analiza el original.
+
+**Topología, Geometría, Stable-Site y Radio.** Mismo formato. En Stable-Site aparecen motivos nuevos
+(`MOVEMENT_SPEED`, `MOVEMENT_DISTANCE`, `SIBLING_SECTOR_KNOWN_AT_SITE`), que CellCase conserva como texto.
+
 ## 9. Implicaciones directas para CellCase
 
 1. Detección de formato por contenido (§0.4), nunca por extensión o nombre.
