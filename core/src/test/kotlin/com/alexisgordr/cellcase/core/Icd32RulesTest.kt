@@ -145,7 +145,7 @@ class Icd32RulesTest {
         val cut = DatasetCuts.LATER.last()
         val obs = a32.history!!.import.observations
         val s = VersionSplit.of(cut, obs)
-        assertEquals(obs.count { it.appVersion == null || !it.appVersion!!.startsWith("3.2") }, s.rowsBefore)
+        assertEquals(obs.count { it.appVersion == null || !it.appVersion.startsWith("3.2") }, s.rowsBefore)
         assertFalse(VersionSplit.of(cut, obs.filter { it.appVersion?.startsWith("3.2.0") == true }).mixed)      // solo 3.2.0: sin corte
         assertFalse(VersionSplit.of(cut, emptyList()).mixed)
         // 3.2.1 y 3.3.0 cuentan como «3.2.0 o posterior»; 3.1.9 no

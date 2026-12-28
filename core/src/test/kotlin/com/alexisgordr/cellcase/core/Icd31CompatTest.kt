@@ -138,7 +138,7 @@ class Icd31CompatTest {
         assertEquals("ENUM_UNKNOWN", issue("ChurnMotion").code)
         for (col in listOf("ChurnCells15m", "ChurnChanges15m", "ChurnMotion")) {
             val ex = issue(col).examples.single()
-            assertEquals("h.csv", ex.provenance!!.fileName); assertTrue(ex.provenance!!.startLine > 1)
+            assertEquals("h.csv", ex.provenance!!.fileName); assertTrue(ex.provenance.startLine > 1)
         }
         val bad = h.observations.single { it.provenance.startLine == rows31[0] + 1 }
         assertNull(bad.churnCells15m); assertTrue(bad.churnChanges15m != null)

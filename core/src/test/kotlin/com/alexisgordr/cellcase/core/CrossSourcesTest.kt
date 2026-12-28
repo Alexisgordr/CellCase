@@ -256,7 +256,7 @@ class CrossSourcesTest {
     @Test fun singleSourceExplainsWhyNothingIsCompared() {
         val a = analyze(imp(csv(h("2026-09-26 10:00:00")).toByteArray(), "h.csv", "imp-1"))
         assertTrue(a.cross!!.findings.isEmpty())
-        assertEquals(CrossReason.NO_DATA, a.cross!!.why)
+        assertEquals(CrossReason.NO_DATA, a.cross.why)
     }
 
     // ── cross/2: correcciones de la revisión ────────────────────────────

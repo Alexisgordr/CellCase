@@ -202,7 +202,7 @@ class HistoryImportTest {
     @Test fun secondaryCarriersAndListsParse() {
         val o = importHistory(csv(row("2026-09-27 10:00:00", mapOf("SecondaryCarriers" to "NR:632448:501;LTE:?:7", "Bands" to "3;20")))).observations.single()
         assertEquals(2, o.secondaryCarriers!!.size)
-        assertNull(o.secondaryCarriers!![1].arfcn)
+        assertNull(o.secondaryCarriers[1].arfcn)
         assertEquals(listOf(3, 20), o.bands)
         assertNotNull(o.identity.joinKey)
     }

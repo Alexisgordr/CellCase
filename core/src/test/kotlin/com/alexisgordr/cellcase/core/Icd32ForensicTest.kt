@@ -122,7 +122,7 @@ class Icd32ForensicTest {
         good["terminal_en.log"] = "tampered\n".toByteArray()
         val r = import(zip(good))
         assertEquals(IntegrityStatus.MISMATCH, r.integrity!!.status)
-        assertTrue("terminal_en.log" in r.integrity!!.mismatched)
+        assertTrue("terminal_en.log" in r.integrity.mismatched)
     }
 
     @Test fun onlyTheEnglishColumnsWithoutTheLogAlsoCount() {

@@ -73,7 +73,7 @@ class LocalProfileTest {
         // el episodio de potencia anómala (+19 dB) tiene la desviación HIGH, con su lectura y su referencia
         val power = p.episodes.single { it.extreme?.level == "HIGH" }
         assertTrue(power.extreme!!.evidence!!.startsWith("SIGNAL_DBM -81 vs"))
-        assertTrue(power.extreme!!.provenance.shortRef().startsWith("h.csv:"))
+        assertTrue(power.extreme.provenance.shortRef().startsWith("h.csv:"))
     }
 
     @Test fun profileNeverChangesEpisodesPrioritiesOrAssessment() {
@@ -123,7 +123,7 @@ class LocalProfileTest {
         val a = analyze(result(withoutProfile(csv)))
         for (lang in Language.values()) {
             val full = text(ReportBuilder(reportTexts(lang)).build(ctx(ReportMode.FULL, a), a))
-            assertTrue(full.contains(Messages.format(lang, "profile.none_evaluated", listOf(a.localProfile!!.rows, a.localProfile!!.rowsV3))))
+            assertTrue(full.contains(Messages.format(lang, "profile.none_evaluated", listOf(a.localProfile!!.rows, a.localProfile.rowsV3))))
             val plain = text(ReportBuilder(reportTexts(lang)).build(ctx(ReportMode.EXPLAINED, a), a))
             assertFalse(plain.contains(Messages.format(lang, "profile.lay.label", emptyList())))
         }

@@ -70,7 +70,7 @@ class ImportPipelineTest {
         val t = run("SYNTHETIC_ICD-2026-09-27-0007_tampered.zip")
         assertEquals(ImportState.IMPORTED, t.state)                 // se importa, pero con aviso
         assertEquals(IntegrityStatus.MISMATCH, t.integrity!!.status)
-        assertEquals(listOf("timeline.csv"), t.integrity!!.mismatched)
+        assertEquals(listOf("timeline.csv"), t.integrity.mismatched)
         assertTrue(t.issues.any { it.code == "SHA256_MISMATCH" })
     }
 

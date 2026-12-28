@@ -136,7 +136,7 @@ class Icd31RulesTest {
         assertTrue(a.forensicCases.single().second.externalVerificationRetired)
         assertFalse("caso 3.1.0: su PENDING no se compara con el VERIFIED de la fila", a.cross!!.findings.any { f -> f.compared.any { it.field == CrossField.VERIFIED } })
         // Sin la fila, el emparejamiento en sí sigue existiendo (el caso y la fila se cruzan por celda y hora)
-        assertTrue(a.cross!!.findings.any { it.check == com.alexisgordr.cellcase.core.analysis.CrossCheck.FORENSIC_HISTORY })
+        assertTrue(a.cross.findings.any { it.check == com.alexisgordr.cellcase.core.analysis.CrossCheck.FORENSIC_HISTORY })
     }
 
     // ── 4. Motivos de «no evaluada» ──
