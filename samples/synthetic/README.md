@@ -23,3 +23,15 @@ demuestran que ninguna detección funcione en la realidad.**
 | `SYNTHETIC_ICD-geometry.zip` | Geometría exportada después de la topología |
 | `SYNTHETIC_ICD-stable-site.zip` | Stable-Site (claves aleatorias, 4 por lugar) |
 | `SYNTHETIC_hostile_*.zip` | Rutas que escapan, bomba de descompresión, demasiadas entradas, ZIP truncado |
+
+## Carpetas por versión de ICdetector
+
+| Carpeta | Generador | Contenido |
+|---|---|---|
+| `icd30/` | `tools/synth/generate_icd30.py` | Copia de seguridad de 3.0.0 (esquema 25), recién instalada y actualizada, y sus exportaciones |
+| `icd31/` | `tools/synth/generate_icd31.py` | La base de 3.0.0 actualizada a 3.1.0 (esquema 26), con el churn de H17 |
+| `icd32/` | `tools/synth/generate_icd32.py` | La base de 3.1.0 actualizada a 3.2.0 (esquema 27) con el `SchemaV27` de ICdetector, y filas de 3.2.0 con lecturas asentadas y sin asentar |
+
+Cada carpeta lleva `expected/`: lo que CellCase debe reconstruir desde la copia, entrada a entrada, para compararlo
+byte a byte. La CI regenera `icd30` e `icd31` y las contrasta con el código de ICdetector; para `icd32` está pendiente.
+
