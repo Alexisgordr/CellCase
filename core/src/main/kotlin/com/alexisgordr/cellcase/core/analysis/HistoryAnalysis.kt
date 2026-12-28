@@ -17,7 +17,7 @@ import java.time.LocalDateTime
 const val NO_VALUE = "\u2205"
 
 
-const val RULESET_VERSION = "cellcase-rules/3"
+const val RULESET_VERSION = "cellcase-rules/4"
 
 /** Identificador y versión de una regla del catálogo `docs/analysis-rules.md`. */
 data class RuleRef(val id: String, val version: Int) {
@@ -161,7 +161,9 @@ data class HistoryAnalysis(
     /** Reglas que ICdetector no evaluó, separando la falta de datos de las retiradas o en sombra (cellcase-rules/2). */
     val ruleCoverage: RuleCoverage? = null,
     /** Filas anteriores y posteriores a ICdetector 3.1.0 (cortes de dataset). */
-    val versions31: VersionSplit31 = VersionSplit31(0, 0, null, null)
+    val versions31: VersionSplit31 = VersionSplit31(0, 0, null, null),
+    /** Lo mismo para los cortes posteriores (3.1.8 y 3.2.0), en orden (cellcase-rules/4). */
+    val laterCuts: List<VersionSplit> = emptyList()
 )
 
 /**
@@ -192,7 +194,8 @@ object HistoryAnalyzer {
             duplicates = duplicates(obs),
             testNet = TestNetResult(obs.count { it.identity.mcc == "001" }, obs.firstOrNull { it.identity.mcc == "001" }),
             ruleCoverage = NotEvaluated.coverage(obs),
-            versions31 = VersionSplit31.of(obs)
+            versions31 = VersionSplit31.of(obs),
+            laterCuts = VersionSplit.later(obs)
         )
     }
 

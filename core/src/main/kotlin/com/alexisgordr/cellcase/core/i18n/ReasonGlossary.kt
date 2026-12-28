@@ -17,6 +17,8 @@ object ReasonGlossary {
     private val parts: List<Pair<Regex, (MatchResult) -> String>> = listOf(
         r("""Celda aislada""") { "Isolated cell" },
         r("""Salto potencia \(>35dB\)""") { "Power jump (>35dB)" },
+        // 3.2.0: «Inconsistencia MCC: servidora 001 es un código de pruebas o no asignado (SIM 226)»
+        r("""Inconsistencia MCC: servidora (\d+) es un código de pruebas o no asignado \(SIM ([^)]*)\)""") { m -> "MCC inconsistency: serving ${m.groupValues[1]} is a test or unassigned code (SIM ${m.groupValues[2]})" },
         r("""Inconsistencia MCC""") { "MCC inconsistency" },
         r("""Multitud de MNCs""") { "Many MNCs" },
         r("""Desviación TAC""") { "TAC deviation" },

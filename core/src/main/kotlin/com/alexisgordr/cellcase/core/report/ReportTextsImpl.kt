@@ -1865,12 +1865,22 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
 
     /** Historial con filas anteriores y posteriores a ICdetector 3.1.0: qué no es comparable entre los dos tramos. */
     private fun datasetCutBlocks(ctx: TextContext, ha: HistoryAnalysis): List<Block> {
+        val out = ArrayList<Block>()
         val v = ha.versions31
-        if (!v.mixed) return emptyList()
-        val fields = DatasetCuts.ICD_3_1_0.map { if (it == "LOCAL_CELL_TRUST") t("dataset_cut.local_cell_trust") else it }
-        return listOf(Block.Callout(CalloutKind.NOTE, t("dataset_cut.title"),
+        if (v.mixed) out += Block.Callout(CalloutKind.NOTE, t("dataset_cut.title"),
             t("dataset_cut.text", int(v.rowsBefore.toLong()), v.lastBefore?.let { short(ctx, it) } ?: "—", int(v.rowsFrom31.toLong()),
-                v.firstFrom31?.let { short(ctx, it) } ?: "—", fields.dropLast(1).joinToString(", ") + " " + t("dataset_cut.and") + " " + fields.last())))
+                v.firstFrom31?.let { short(ctx, it) } ?: "—", cutFields(DatasetCuts.ICD_3_1_0)))
+        // Cortes posteriores (3.1.8 y 3.2.0): un aviso por cada uno que el historial cruce
+        for (s in ha.laterCuts) if (s.mixed) out += Block.Callout(CalloutKind.NOTE, t("dataset_cut.${s.cut.key}.title"),
+            t("dataset_cut.${s.cut.key}.text", int(s.rowsBefore.toLong()), s.lastBefore?.let { short(ctx, it) } ?: "—", int(s.rowsFrom.toLong()),
+                s.firstFrom?.let { short(ctx, it) } ?: "—", cutFields(s.cut.fields)))
+        return out
+    }
+
+    /** Campos de un corte como texto: las columnas y reglas con su nombre, y lo demás con su texto del catálogo. */
+    private fun cutFields(fields: List<String>): String {
+        val names = fields.map { f -> ("dataset_cut.field.$f").let { k -> if (Messages.has(language, k)) t(k) else if (f == "LOCAL_CELL_TRUST") t("dataset_cut.local_cell_trust") else f } }
+        return if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " " + t("dataset_cut.and") + " " + names.last()
     }
 
     /** Reglas que ICdetector no evaluó, separando la falta de datos de las retiradas, en sombra o reservadas. */

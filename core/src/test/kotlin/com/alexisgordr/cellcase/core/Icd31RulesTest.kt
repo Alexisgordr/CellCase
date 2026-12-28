@@ -63,7 +63,7 @@ class Icd31RulesTest {
         assertEquals(from31, col.verificationRetired)
         assertEquals(rows.size - from31, col.verified.values.sum())          // los PENDING de antes siguen contándose
         assertTrue(col.verificationMixed)
-        assertTrue(RULESET_VERSION in setOf("cellcase-rules/2", "cellcase-rules/3"))   // cellcase-rules/2 introdujo la verificación retirada; /3 la conserva
+        assertTrue(RULESET_VERSION in setOf("cellcase-rules/2", "cellcase-rules/3", "cellcase-rules/4"))   // cellcase-rules/2 introdujo la verificación retirada; /3 la conserva
         for (lang in Language.values()) {
             val t = text(lang, a31)
             // Con las cifras (el formato regional de estas muestras no lleva separador de millares: < 10 000 filas)

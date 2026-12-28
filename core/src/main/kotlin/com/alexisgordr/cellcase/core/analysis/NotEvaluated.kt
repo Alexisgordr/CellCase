@@ -50,10 +50,16 @@ object NotEvaluated {
 
     private val PART = Regex("""(H\d{1,2})(?:\(([^()]*)\))?""")
 
-    /** Motivos conocidos (ICdetector 3.0.0 y 3.1.0); tienen texto en el catálogo (`noteval.reason.<código>`). */
+    /**
+     * Motivos conocidos (ICdetector 3.0.0 a 3.2.0, `HeuristicReport` y `MccAbstention`); tienen texto en el catálogo
+     * (`noteval.reason.<código>`). De 3.1.8: `sin_vecinas_modem`, `vecinas_sin_verificar`, `agregacion` y
+     * `emparejamiento_modem`. De 3.2.0: `handover_sin_asentar`, `rf_sin_asentar` y `fix_sin_confirmar`.
+     */
     val KNOWN_REASONS = setOf(
         "csg", "roaming", "frontera", "sin_sim", "sin_servicestate", "sin_mcc_servidora", "fix_viejo",
-        "fix_impreciso", "ta_gsm", "ta_stub", "ta_sin_verificar", RETIRED, SHADOW
+        "fix_impreciso", "ta_gsm", "ta_stub", "ta_sin_verificar", RETIRED, SHADOW,
+        "sin_vecinas_modem", "vecinas_sin_verificar", "agregacion", "emparejamiento_modem",
+        "handover_sin_asentar", "rf_sin_asentar", "fix_sin_confirmar"
     )
 
     /** Partes de un `NotEvaluatedHeuristics`; null si alguna parte no se entiende. Vacío para `NONE`. */
