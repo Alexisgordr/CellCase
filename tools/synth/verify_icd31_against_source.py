@@ -89,7 +89,8 @@ note = read("forensics/StableSiteExportNote.kt")
 manifest_src = read("backup/BackupManifest.kt")
 archive_src = read("backup/BackupArchive.kt")
 db_src = read("storage/CellDbHelper.kt")
-storage = {os.path.basename(p): open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(IC, "storage", "*.kt"))}
+# En orden alfabético: el orden de glob depende del sistema de ficheros y cambiaba el resultado de una máquina a otra.
+storage = {os.path.basename(p): open(p, encoding="utf-8").read() for p in sorted(glob.glob(os.path.join(IC, "storage", "*.kt")))}
 
 # --- Historial y Radio
 hist_header = kotlin_const(export_utils, "CSV_HEADER")
@@ -175,29 +176,36 @@ for f in expected[2:]:
     check(f"Stable-Site: cabecera {f}", m is not None and first_line(se[f]) == m.group(1))
 
 # --- Copias de seguridad: manifiesto y esquema
+CONST = r'const val (\w+)\s*=\s*"([^"]*)"'
 consts = {}
 for text in storage.values():
-    for k, v in re.findall(r'const val (\w+)\s*=\s*"([^"]*)"', text):
+    for k, v in re.findall(CONST, text):
         consts.setdefault(k, v)
 version = int(re.search(r"const val VERSION\s*=\s*(\d+)", storage["SchemaV26.kt"]).group(1))
 check("Esquema: SchemaV26.VERSION = 26", version == 26, str(version))
 check("Esquema: CellDbHelper usa el esquema 26", "DATABASE_VERSION = SchemaV26.VERSION" in db_src)
 mkeys = set(re.findall(r'put\("(\w+)"', manifest_src)) | set(re.findall(r'"(\w+)"\s*to\b', manifest_src))
-backup_src = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(IC, "backup", "*.kt")))
+backup_src = "".join(open(p, encoding="utf-8").read() for p in sorted(glob.glob(os.path.join(IC, "backup", "*.kt"))))
 names_code = set(re.findall(r'"([a-z_]+\.(?:json|db))"', backup_src))
 
 
-def resolve(s):
-    return re.sub(r"\$\{?(\w+)\}?", lambda m: consts.get(m.group(1), m.group(0)), s)
+def resolve(s, text=""):
+    """
+    Sustituye `$NOMBRE` por su valor. Primero las constantes del propio fichero ([text]): varios ficheros declaran una
+    constante con el mismo nombre (`TABLE` vale "cell_transitions" en SchemaV25 y "history" en IntelStatsQuery), y
+    tomar la del primero que se leyera daba «history.last_evaluated_ms» según el orden de lectura.
+    """
+    own = dict(re.findall(CONST, text))
+    return re.sub(r"\$\{?(\w+)\}?", lambda m: own.get(m.group(1), consts.get(m.group(1), m.group(0))), s)
 
 
 creates = set()
 adds = set()
 for text in storage.values():
     for m in re.finditer(r'CREATE TABLE IF NOT EXISTS (\$?\{?\w+\}?)', text):
-        creates.add(resolve(m.group(1)))
+        creates.add(resolve(m.group(1), text))
     for m in re.finditer(r'ALTER TABLE (\$?\{?\w+\}?) ADD COLUMN (\$?\{?\w+\}?)', text):
-        adds.add((resolve(m.group(1)), resolve(m.group(2))))
+        adds.add((resolve(m.group(1), text), resolve(m.group(2), text)))
 unresolved = [t for t in creates if "$" in t] + [f"{t}.{c}" for t, c in adds if "$" in t or "$" in c]
 
 v26 = [(t, c) for t, c in re.findall(r"ALTER TABLE (\w+) ADD COLUMN \$(\w+)", storage["SchemaV26.kt"])]
