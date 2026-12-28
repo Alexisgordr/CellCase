@@ -7,7 +7,7 @@
     <a href="#requirements"><img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg?logo=android&logoColor=white"></a>
     <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-orange.svg">
     <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF.svg?logo=kotlin&logoColor=white">
-    <a href="#tests"><img alt="372 tests" src="https://img.shields.io/badge/tests-372%20passing-brightgreen.svg"></a>
+    <a href="#tests"><img alt="374 tests" src="https://img.shields.io/badge/tests-374%20passing-brightgreen.svg"></a>
     <a href="https://github.com/Alexisgordr/CellCase/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Alexisgordr/CellCase/actions/workflows/ci.yml/badge.svg"></a>
   </p>
   <p><em>No accounts · No network · No analytics · Open source</em></p>
@@ -117,7 +117,7 @@ The `:core` module has no Android dependency, so the whole import → analysis �
 
 | Suite | Count | Where |
 |---|---|---|
-| Core (JUnit 4, JVM) | 345 | `core/src/test` |
+| Core (JUnit 4, JVM) | 347 | `core/src/test` |
 | App logic (JVM) | 20 | `app/src/test` |
 | Instrumented (device/emulator) | 7 | `app/src/androidTest` |
 

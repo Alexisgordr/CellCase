@@ -129,6 +129,53 @@ class Icd32PatternsTest {
         assertTrue(text(Language.ES, a).contains("Cambio en identidad celular consolidada (ARFCN)"))
     }
 
+    // ── 2b. Etiquetas cortas de la figura del informe explicado ──
+
+    private val shortKeys = listOf("paso_a_2g_3g", "cambios_de_frecuencia", "identificador_de_radio", "senal_inusual", "celda_conocida", "celda_nueva",
+        "caso_guardado", "zona_de_red", "distancia_a_la_celda", "cambio_de_celda", "celda_sin_vecinas", "operador", "frecuencia_o_vecinas", "cifrado",
+        "posicion_de_la_celda", "retrasos_y_senal", "otro_aviso")
+
+    @Test fun everyShortLabelExistsInBothLanguagesAndFitsTheFigure() {
+        assertEquals(22, com.alexisgordr.cellcase.core.report.LAY_SHORT_MAX)
+        for (lang in Language.values()) for (k in shortKeys) {
+            assertTrue("$lang $k", Messages.has(lang, "report.layShort.$k"))
+            val v = m(lang, "report.layShort.$k")
+            assertTrue("$lang $k: «$v» tiene ${v.length} caracteres", v.isNotBlank() && v.length <= com.alexisgordr.cellcase.core.report.LAY_SHORT_MAX)
+        }
+    }
+
+    /** Las líneas de la figura «Cuándo ocurrió cada observación» del informe explicado. */
+    private fun lanes(lang: Language, a: CaseAnalysis): List<String> {
+        val ctx = TextContext(CaseInfo("x", "1.0", Instant.EPOCH, "Sintético", TestSupport.MADRID, DataOrigin.SYNTHETIC, null, null), a.results,
+            ReportOptions(generatedAt = Instant.EPOCH, appVersion = "t", mode = ReportMode.EXPLAINED))
+        return ReportBuilder(reportTexts(lang)).build(ctx, a).blocks.filterIsInstance<Block.Timeline>().flatMap { it.lanes }
+    }
+
+    @Test fun theFigureShowsWholeLabelsNotTitlesCutShort() {
+        // Un aviso de cada tipo que antes salía cortado, en celdas y días distintos
+        val reasons = listOf("[sub-umbral] Celda aislada", "[sub-umbral] Efecto Ping-Pong (Cambios rápidos en parado)", distance, "[sub-umbral] Desviación TAC",
+            "[sub-umbral] Un motivo que nadie conoce", trustArfcn)
+        val rows = ArrayList<String>()
+        reasons.forEachIndexed { i, reason ->
+            val day = 10 + i
+            for (h in 8..12) rows += TestSupport.row("2026-11-$day ${"%02d".format(h)}:00:00", mapOf("CID" to "${1000001 + i}", "PCI" to "${101 + i}",
+                "FailedHeuristics" to if (h == 10) reason else "OK", "SecurityScore" to if (h == 10) "80" else "100"))
+        }
+        val a = analyze(import(TestSupport.csv(*rows.toTypedArray()).toByteArray()))
+        for (lang in Language.values()) {
+            val l = lanes(lang, a)
+            assertTrue("$lang: hay figura", l.isNotEmpty())
+            val labels = l.map { it.substringAfter(". ") }
+            assertTrue("$lang $l", labels.all { it.length <= com.alexisgordr.cellcase.core.report.LAY_SHORT_MAX })
+            // Cada etiqueta es una de las del catálogo, entera
+            val catalogue = shortKeys.map { m(lang, "report.layShort.$it") }.toSet() + m(lang, "report.patternLabel.servicio_degradado")
+            assertTrue("$lang $labels", labels.all { it in catalogue })
+            for (k in listOf("celda_sin_vecinas", "cambio_de_celda", "posicion_de_la_celda", "zona_de_red", "otro_aviso", "celda_conocida"))
+                assertTrue("$lang $k en $labels", m(lang, "report.layShort.$k") in labels)
+            assertTrue(l.all { Regex("^\\d+\\. ").containsMatchIn(it) })
+        }
+    }
+
     // ── 3. La copia de seguridad en el informe que genera la app ──
 
     private val backupFile = TestSupport.sample("icd32/SYNTHETIC_icd32.icdbackup")

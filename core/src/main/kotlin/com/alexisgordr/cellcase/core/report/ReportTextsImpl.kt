@@ -834,6 +834,11 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         PatternKind.OTHER -> t("report.layTitle.otro_aviso_de_icdetector")
     }
 
+    /**
+     * Etiqueta corta de una observación para la figura «Cuándo ocurrió cada observación». Cada patrón tiene la suya
+     * ([LAY_SHORT_MAX] caracteres como mucho): antes, los que no la tenían salían con el título cortado a 22 caracteres
+     * («Celda sin vecinas cono», «Cambio de celda poco h»).
+     */
     private fun layShort(g: ObservationGroup): String = "${g.number}. " + when (g.kind) {
         PatternKind.BAND_CHANGE -> if (g.technologyDowngrade) t("report.layShort.paso_a_2g_3g") else t("report.layShort.cambios_de_frecuencia")
         PatternKind.RF_IDENTITY -> t("report.layShort.identificador_de_radio")
@@ -842,7 +847,16 @@ open class ReportTextsImpl(final override val language: Language) : ReportTexts 
         PatternKind.SERVICE_DEGRADED -> t("report.patternLabel.servicio_degradado")
         PatternKind.FORENSIC_CASE -> t("report.layShort.caso_guardado")
         PatternKind.LOCAL_TRUST -> t("report.layShort.celda_conocida")
-        else -> layTitle(g).substringBefore(" ").let { layTitle(g).take(22) }
+        PatternKind.TAC_DEVIATION -> t("report.layShort.zona_de_red")
+        PatternKind.TIMING_ADVANCE -> t("report.layShort.distancia_a_la_celda")
+        PatternKind.TRANSITION -> t("report.layShort.cambio_de_celda")
+        PatternKind.ISOLATED_CELL -> t("report.layShort.celda_sin_vecinas")
+        PatternKind.NETWORK_IDENTITY -> t("report.layShort.operador")
+        PatternKind.SPECTRUM -> t("report.layShort.frecuencia_o_vecinas")
+        PatternKind.CIPHERING -> t("report.layShort.cifrado")
+        PatternKind.GEOGRAPHY -> t("report.layShort.posicion_de_la_celda")
+        PatternKind.LATENCY -> t("report.layShort.retrasos_y_senal")
+        PatternKind.OTHER -> t("report.layShort.otro_aviso")
     }
 
     private val LAY_DATE = fmt.LAY
@@ -2088,6 +2102,9 @@ object ReportTextsEs : ReportTextsImpl(Language.ES)
 
 /** Informe en inglés. */
 object ReportTextsEn : ReportTextsImpl(Language.EN)
+
+/** Longitud máxima de una etiqueta corta de la figura de observaciones (sin el número). */
+const val LAY_SHORT_MAX = 22
 
 fun reportTexts(lang: Language): ReportTextsImpl = when (lang) { Language.ES -> ReportTextsEs; Language.EN -> ReportTextsEn }
 
