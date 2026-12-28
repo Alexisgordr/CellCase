@@ -446,6 +446,12 @@ object ImportPipeline {
 
     /** Columnas de `timeline.csv` añadidas en 3.0 (al final; vacías si la muestra no las guardaba). */
     private val TIMELINE_V3 = listOf("required_phases", "data_quality_reason", "heuristics")
+    /** ICdetector 3.2.0 (`ForensicExporter`, #58): el motivo y el aviso de calidad en inglés, al final de timeline.csv. */
+    private val TIMELINE_V32 = listOf("reason_en", "data_quality_reason_en")
+    /** ICdetector 3.2.0: nombre y explicación en inglés, al final de heuristics.csv. */
+    private val HEUR_V32 = listOf("name_en", "explanation_en")
+    /** ICdetector 3.2.0: `terminal.log` en inglés, línea a línea. */
+    const val TERMINAL_EN = "terminal_en.log"
     /** Columnas de `cells.csv` añadidas en 3.0 que CellCase lee. `connection_state` y `bandwidth_khz` (2.10.4) siguen sin interpretarse. */
     private val FCELLS_LATER = listOf("registered", "bands", "csg_indicator", "secondary_carriers")
     /** Columnas de `trust_site.csv` (3.0) que CellCase lee; las demás se conservan como no interpretadas. */
@@ -470,11 +476,11 @@ object ImportPipeline {
             msg("import.local.caso_exportado_en_estado_la", meta.state))
         if (meta.caseCode?.startsWith("ICD-OBS-") == true && meta.captureOrigin == "ALARM") issues.add("CASE_PROMOTED", Severity.INFO, "case.json",
             msg("import.local.codigo_icd_obs_con_origen"))
-        val tl = CsvTables.read(need(e, "timeline.csv"), id, fileName, "timeline.csv", TIMELINE, issues, cp, guarded = guardedZip, optional = TIMELINE_V3)
+        val tl = CsvTables.read(need(e, "timeline.csv"), id, fileName, "timeline.csv", TIMELINE, issues, cp, guarded = guardedZip, optional = TIMELINE_V3 + TIMELINE_V32)
         val samples = tl.rows.map { r ->
             ForensicSample(r.prov, r.instant("timestamp_utc"), r.long("elapsed_ms"), r.str("event"), r.int("phase"), r.int("score"), r.double("anomaly_confidence"),
                 r.identity("cell_identity"), r.str("verified"), r.str("latency_state"), r.double("gps_lat"), r.double("gps_lon"), r.double("gps_accuracy_m"), r.str("reason"),
-                r.int("required_phases"), r.str("data_quality_reason"), r.str("heuristics"))
+                r.int("required_phases"), r.str("data_quality_reason"), r.str("heuristics"), r.str("reason_en"), r.str("data_quality_reason_en"))
         }
         val cl = e["cells.csv"]?.let { CsvTables.read(it, id, fileName, "cells.csv", FCELLS, issues, cp, guarded = guardedZip, optional = FCELLS_LATER) }
         val cells = cl?.rows.orEmpty().map { r ->
@@ -492,8 +498,9 @@ object ImportPipeline {
             ForensicTrustSite(r.prov, r.instant("timestamp_utc"), r.str("local_trust_state"), r.int("local_trust_confidence_percent"), r.str("local_trust_contradictions"),
                 r.str("site_key"), r.str("site_feature_state"), r.bool("site_would_trigger"), r.str("site_reason"))
         }
-        val hl = e["heuristics.csv"]?.let { CsvTables.read(it, id, fileName, "heuristics.csv", HEUR, issues, cp, guarded = guardedZip) }
-        val heur = hl?.rows.orEmpty().map { r -> ForensicHeuristic(r.prov, r.instant("timestamp_utc"), r.int("heuristic_id"), r.str("name"), r.str("status"), r.str("explanation")) }
+        val hl = e["heuristics.csv"]?.let { CsvTables.read(it, id, fileName, "heuristics.csv", HEUR, issues, cp, guarded = guardedZip, optional = HEUR_V32) }
+        val heur = hl?.rows.orEmpty().map { r -> ForensicHeuristic(r.prov, r.instant("timestamp_utc"), r.int("heuristic_id"), r.str("name"), r.str("status"), r.str("explanation"),
+            r.str("name_en"), r.str("explanation_en")) }
         val caps = json(e, "capabilities.json")?.let { j -> (j["observations"] as? List<*>).orEmpty().mapNotNull { o ->
             val m = o as? Map<*, *> ?: return@mapNotNull null
             val raw = m["timestamp"] as? String
@@ -504,9 +511,15 @@ object ImportPipeline {
         val log = e["terminal.log"]?.let { CsvTables.decode(it).lines().map { l -> l.trimEnd('\r') }.filter { l -> l.isNotBlank() } }.orEmpty()
         if (meta.sampleCount != null && meta.sampleCount.toInt() != samples.size) issues.add("SAMPLE_COUNT", Severity.WARNING, "case.json",
             msg("import.sent.samplecount_no_coincide_con_las", meta.sampleCount, samples.size))
-        val data = ForensicCaseData(meta, samples, cells, heur, caps, log, trustSite)
+        // 3.2.0: la traducción va línea a línea con el original; si no cuadran, el archivo se ha tocado o no es de ICdetector.
+        val logEn = e[TERMINAL_EN]?.let { CsvTables.decode(it).lines().map { l -> l.trimEnd('\r') }.filter { l -> l.isNotBlank() } }.orEmpty()
+        if (TERMINAL_EN in e && logEn.size != log.size) issues.add("TERMINAL_EN_LINES", Severity.WARNING, TERMINAL_EN,
+            msg("import.forensic.terminal_en_lines", logEn.size, log.size))
+        val data = ForensicCaseData(meta, samples, cells, heur, caps, log, trustSite, logEn)
+        if (data.hasEnglishTexts) issues.add("FORENSIC_ENGLISH", Severity.INFO, null, msg("import.forensic.english_texts"))
         val roles = mapOf("case.json" to EntryRole.METADATA, "timeline.csv" to EntryRole.DATA, "cells.csv" to EntryRole.DATA, "heuristics.csv" to EntryRole.DATA,
-            "trust_site.csv" to EntryRole.CONTEXT, "capabilities.json" to EntryRole.CONTEXT, "terminal.log" to EntryRole.CONTEXT, "SHA256SUMS.txt" to EntryRole.INTEGRITY)
+            "trust_site.csv" to EntryRole.CONTEXT, "capabilities.json" to EntryRole.CONTEXT, "terminal.log" to EntryRole.CONTEXT, TERMINAL_EN to EntryRole.CONTEXT,
+            "SHA256SUMS.txt" to EntryRole.INTEGRITY)
         unknownEntriesIssue(e, roles, issues)
         val period = if (data.start != null) PeriodInfo(PeriodBasis.OBSERVATIONS_UTC, data.start, data.end) else null
         val ind = indicators(fileName, (samples.asSequence().map { it.identity } + cells.asSequence().map { it.identity }),

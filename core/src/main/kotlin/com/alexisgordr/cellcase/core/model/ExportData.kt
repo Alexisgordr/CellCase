@@ -71,7 +71,11 @@ data class ForensicSample(
     // 3.0 (columnas nuevas de timeline.csv): fases necesarias, aviso de calidad del dato (H8) y estado de cada regla.
     val requiredPhases: Int? = null,
     val dataQualityReason: String? = null,
-    val heuristics: String? = null
+    val heuristics: String? = null,
+    // 3.2.0 (columnas nuevas al final de timeline.csv): el motivo y el aviso de calidad en inglés, escritos por ICdetector.
+    // El original en castellano ([reason], [dataQualityReason]) sigue siendo el dato; estos son su traducción.
+    val reasonEn: String? = null,
+    val dataQualityReasonEn: String? = null
 )
 
 data class ForensicCell(
@@ -116,7 +120,11 @@ data class ForensicTrustSite(
     val siteReason: String?
 )
 
-data class ForensicHeuristic(val provenance: Provenance, val time: Instant?, val id: Int?, val name: String?, val status: String?, val explanation: String?)
+data class ForensicHeuristic(
+    val provenance: Provenance, val time: Instant?, val id: Int?, val name: String?, val status: String?, val explanation: String?,
+    // 3.2.0 (columnas nuevas al final de heuristics.csv): nombre y explicación en inglés, escritos por ICdetector.
+    val nameEn: String? = null, val explanationEn: String? = null
+)
 
 /**
  * Una observación de `capabilities.json`: qué campos traía un ciclo. [values] conserva cada valor tal como
@@ -137,8 +145,16 @@ data class ForensicCaseData(
      */
     val terminal: List<String>,
     /** 3.0: `trust_site.csv` (vacío en exportaciones anteriores). */
-    val trustSite: List<ForensicTrustSite> = emptyList()
+    val trustSite: List<ForensicTrustSite> = emptyList(),
+    /**
+     * 3.2.0: líneas de `terminal_en.log`, la traducción al inglés de [terminal] que escribe ICdetector, línea a línea y en
+     * el mismo orden. Vacío en exportaciones anteriores y en los casos reconstruidos desde una copia.
+     */
+    val terminalEnglish: List<String> = emptyList()
 ) {
+    /** ¿Trae el caso los textos en inglés de ICdetector 3.2.0 (alguna columna `_en` con contenido o `terminal_en.log`)? */
+    val hasEnglishTexts: Boolean get() = terminalEnglish.isNotEmpty() || heuristics.any { it.nameEn != null || it.explanationEn != null } ||
+        samples.any { it.reasonEn != null || it.dataQualityReasonEn != null }
     val capabilityObservations: Int get() = capabilities.size
     val terminalLines: Int get() = terminal.size
     val start: Instant? get() = samples.mapNotNull { it.time }.minOrNull()
