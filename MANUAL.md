@@ -175,7 +175,7 @@ Changing the time zone or the period recalculates the analysis. Reports generate
 In the **PDF report** section:
 
 **Type.**
-- *Plain-language* (recommended): 2–3 pages for people without technical knowledge. It answers what the data allow us to conclude and what to do.
+- *Plain-language* (recommended): a few pages for people without technical knowledge. It answers what the data allow us to conclude and what to do.
 - *Full technical*: incidents one by one with measurements and figures, chronology, network context, cross-checks, local profile, sources and quality, methodology, limitations, notes and annexes with hashes and references.
 
 Both use the same analysis and reach the same conclusion.
@@ -210,7 +210,7 @@ Tap **Generate PDF**. The report is stored inside the case with its mode, langua
 6. **Agreements and differences between sources**: totals, one row per check type with examples, and the checks linked to episodes.
 7. **ICdetector local profile (shadow mode)**, only when the data come from ICdetector 3.0 or later.
 8. **Cell churn (H17, shadow mode, not calibrated)**, only when the history has 3.1.0 rows (see below).
-9. **Sources and data quality**: every file with its state, period and counts; history quality; which analyses are not available and why; the **rules ICdetector did not evaluate** (a table with each rule's name and reason, H17 included and H12 marked as removed since 3.1.0; removed, shadow-mode and reserved rules are not counted as missing data); and the **dataset cut** note when the history mixes 3.0 and 3.1.0 rows.
+9. **Sources and data quality**: every file with its state, period and counts; for a backup, a block with who created it, its database hash, the rows per table and, from ICdetector 3.2.0, the radio readings; history quality; which analyses are not available and why; the **rules ICdetector did not evaluate** (a table with each rule's name and reason, H17 included and H12 marked as removed since 3.1.0; removed, shadow-mode and reserved rules are not counted as missing data); and the **dataset cut** note when the history mixes 3.0 and 3.1.0 rows.
 10. **Methodology**, 11. **Conclusion and next steps**, 12. **Limitations**, 13. **Analyst's notes**.
 - **Annexes**: A. files, entries and integrity (SHA-256 of each file, `SHA256SUMS` results); B. validation issues per file; C. evidence references per episode; D. statistical description of the history; E. rules and thresholds; F. privacy and rounding applied; G. (optional) the full list of cross-checks.
 
@@ -306,9 +306,11 @@ The case budget is reserved in import order: the first files have priority, and 
 - **Episode** — signals of the same cell and pattern within 30 minutes.
 - **Forensic case** — a ZIP ICdetector exports for one incident, with its fine timeline.
 - **Observation** — in the plain-language report, the episodes of the same pattern and relevance grouped together.
-- **Pattern** — the kind of behaviour ICdetector noted: band change, alternating PCI, power deviation, TAC, Timing Advance, transition.
+- **Pattern** — the kind of behaviour ICdetector noted: band change, alternating PCI, power deviation, TAC, Timing Advance, transition, change in a known cell, cell seen in inconsistent places.
 - **Cell churn (H17)** — ICdetector 3.1.0's count of distinct serving cells and serving changes in 15 minutes, with the motion state. Shadow mode, not calibrated.
-- **Dataset cut** — a change in how ICdetector computes a field, so values before and after it are not comparable (3.1.0: H6, `TAUnit`, H11, H12, H14, `SecurityScore`, `AnomalyConfidence`, local cell confidence).
+- **Dataset cut** — a change in how ICdetector computes a field, so values before and after it are not comparable. CellCase knows three: 3.1.0 (H6, `TAUnit`, H11, H12, H14, `SecurityScore`, `AnomalyConfidence`, local cell confidence), 3.1.8 (H1, H15, multi-signal alarms) and 3.2.0 (the score itself, H3, H11, H13, H14, H15, stored coordinates, `ChurnMotion`).
+- **Change in a known cell** — ICdetector's local trust saw a cell it had established with another channel, radio identifier or position (`Cambio en identidad celular consolidada`).
+- **Settled / unsettled reading** — from ICdetector 3.2.0: a reading is settled when two in a row agree on cell, PCI and channel. The first reading after a change is unsettled: ICdetector keeps it and does not use it as radio history. The mark travels only in the backup.
 - **No external verification (removed)** — rows from ICdetector 3.1.0 or later: `Verified = PENDING` does not mean anything is pending.
 - **Removed rule (H12)** — latency + RF, removed in ICdetector 3.1.0; `H12(retirada)` is not missing data.
 - **Shadow mode** — a layer that records but never changes a conclusion (Stable-Site episodes, ICdetector's local profile, H17 cell churn).
